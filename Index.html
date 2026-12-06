@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IoT Smart Waste Segregation & Monitoring System</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #1e293b;
+      --border: #26334a;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --blue: #38bdf8;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 14px; line-height: 1.45; }
+    .container { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+
+    /* Header */
+    .header {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .title-wrap h1 { font-size: 1.15rem; font-weight: 700; color: #fff; }
+    .station-sub { font-size: 0.85rem; color: var(--muted); margin-top: 3px; }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .pill {
+      padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      border: 1px solid var(--border); background: var(--card-2); color: var(--text); display: inline-flex; align-items: center; gap: 6px;
+    }
+    .pill.online { border-color: rgba(16,185,129,.4); color: var(--green); background: rgba(16,185,129,.1); }
+    .pill.admin { border-color: rgba(245,158,11,.5); color: var(--amber); background: rgba(245,158,11,.12); }
+    .pill.public { border-color: rgba(56,189,248,.4); color: var(--blue); background: rgba(56,189,248,.1); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; display: inline-block; }
+
+    button {
+      cursor: pointer; border: 1px solid var(--border); background: var(--card-2); color: var(--text);
+      padding: 8px 14px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; transition: .15s;
+    }
+    button:hover:not(:disabled) { filter: brightness(1.15); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .btn-green { background: rgba(16,185,129,.18); border-color: var(--green); color: #6ee7b7; }
+    .btn-amber { background: rgba(245,158,11,.18); border-color: var(--amber); color: #fcd34d; }
+    .btn-red { background: rgba(239,68,68,.18); border-color: var(--red); color: #fca5a5; }
+
+    /* Banner */
+    .banner {
+      display: none; padding: 12px 16px; border-radius: 12px; font-size: 0.88rem; font-weight: 600;
+      border: 1px solid var(--amber); background: rgba(245,158,11,.12); color: #fcd34d;
+    }
+    .banner.show { display: block; }
+    .banner.alert { border-color: var(--red); background: rgba(239,68,68,.14); color: #fca5a5; }
+
+    /* Cards & Grids */
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px;
+    }
+    .card h2 { font-size: 0.95rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .muted { color: var(--muted); font-size: 0.8rem; }
+
+    /* Bin Cards */
+    .bin-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .bin-pct { font-size: 1.6rem; font-weight: 800; }
+    .bar-bg { width: 100%; height: 12px; background: #0f172a; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; width: 0%; transition: width .4s ease, background .3s ease; border-radius: 999px; }
+    .bin-meta { display: flex; justify-content: space-between; margin-top: 10px; font-size: 0.8rem; color: var(--muted); }
+
+    /* Disposal Buttons */
+    .drop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .drop-btn { padding: 14px 8px; text-align: center; border-radius: 12px; font-size: 0.88rem; }
+
+    /* Sensors */
+    .sensor-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .sensor-item {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
+      display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; transition: .2s;
+    }
+    .sensor-item.active { border-color: var(--green); background: rgba(16,185,129,.15); color: #6ee7b7; }
+
+    /* PWM Gauge */
+    .gauge-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .gauge-readout { font-size: 1.25rem; font-weight: 700; color: var(--blue); }
+    .pwm-sub { font-size: 0.8rem; color: var(--muted); }
+
+    /* Admin Panel */
+    .admin-panel { border-color: rgba(245,158,11,.45); }
+    .locked-box {
+      text-align: center; padding: 18px; background: rgba(15,23,42,.7); border: 1px dashed var(--border);
+      border-radius: 12px; color: var(--muted); font-size: 0.86rem;
+    }
+    .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .control-box { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .control-box label { font-size: 0.78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    input[type="text"], input[type="password"], input[type="number"] {
+      width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: #0b1120; color: #fff; font-size: 0.86rem;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--amber); }
+
+    /* Mobile-Friendly MQTT Log */
+    .log-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .log-box {
+      background: #060b16; border: 1px solid var(--border); border-radius: 12px;
+      max-height: 280px; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .log-entry { background: #0f172a; border: 1px solid #1e293b; border-radius: 10px; padding: 8px 10px; }
+    .log-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 0.75rem; color: var(--muted); }
+    .tag { padding: 2px 7px; border-radius: 6px; font-weight: 700; font-size: 0.7rem; }
+    .tag.SYSTEM { background: rgba(16,185,129,.18); color: #6ee7b7; }
+    .tag.SENSOR { background: rgba(56,189,248,.18); color: #7dd3fc; }
+    .tag.AUTH { background: rgba(167,139,250,.18); color: #c4b5fd; }
+    .tag.ADMIN { background: rgba(245,158,11,.18); color: #fcd34d; }
+    .log-json {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.76rem;
+      color: #e2e8f0; overflow-x: auto; white-space: pre; padding-bottom: 2px;
+    }
+
+    /* Modals */
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,.72); z-index: 50;
+      align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      width: 100%; max-width: 380px; padding: 20px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .qr-wrap { text-align: center; background: #fff; padding: 12px; border-radius: 12px; width: fit-content; margin: 4px auto; }
+    .qr-wrap img { display: block; width: 170px; height: 170px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="title-wrap">
+        <h1>IoT Smart Waste Segregation & Monitoring</h1>
+        <div class="station-sub" id="stationDisplay">Campus Block A - Smart Bin #01</div>
+      </div>
+      <div class="header-actions">
+        <span class="pill online"><span class="dot"></span> MQTT Online</span>
+        <span class="pill public" id="roleBadge">Public View</span>
+        <button class="btn-primary" onclick="openShareModal()">Share App</button>
+        <button id="authBtn" class="btn-amber" onclick="handleAuthClick()">Admin Login</button>
+      </div>
+    </div>
+
+    <!-- Banners -->
+    <div id="maintBanner" class="banner">Maintenance Mode Active — Public waste disposal is temporarily locked by Admin.</div>
+    <div id="alertBanner" class="banner alert"></div>
+
+    <!-- Live Bin Fill Levels -->
+    <div class="grid-3">
+      <div class="card">
+        <div class="bin-top">
+          <strong>Metal Bin</strong>
+          <span class="bin-pct" id="metalPct">0%</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" id="metalBar"></div></div>
+        <div class="bin-meta">
+          <span id="metalDist">ToF: 40 cm</span>
+          <span id="metalCount">Items: 0</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="bin-top">
+          <strong>Wet Bin</strong>
+          <span class="bin-pct" id="wetPct">0%</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" id="wetBar"></div></div>
+        <div class="bin-meta">
+          <span id="wetDist">ToF: 40 cm</span>
+          <span id="wetCount">Items: 0</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="bin-top">
+          <strong>Dry Bin</strong>
+          <span class="bin-pct" id="dryPct">0%</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" id="dryBar"></div></div>
+        <div class="bin-meta">
+          <span id="dryDist">ToF: 40 cm</span>
+          <span id="dryCount">Items: 0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Public Waste Drop Controls -->
+    <div class="card">
+      <h2>Waste Segregation Simulator <span class="muted">Public Access</span></h2>
+      <div class="drop-grid">
+        <button class="drop-btn btn-primary" id="btnMetal" onclick="dropWaste('metal')">Drop Metal</button>
+        <button class="drop-btn btn-green" id="btnWet" onclick="dropWaste('wet')">Drop Wet</button>
+        <button class="drop-btn btn-amber" id="btnDry" onclick="dropWaste('dry')">Drop Dry</button>
+      </div>
+    </div>
+
+    <!-- Sensors & PWM Gauge -->
+    <div class="grid-2">
+      <div class="card">
+        <h2>Sensor Diagnostics <span class="muted">ESP32 Live</span></h2>
+        <div class="sensor-list">
+          <div class="sensor-item" id="senIR"><span>IR Entry</span><strong>IDLE</strong></div>
+          <div class="sensor-item" id="senInd"><span>Inductive</span><strong>IDLE</strong></div>
+          <div class="sensor-item" id="senMoi"><span>Moisture</span><strong>IDLE</strong></div>
+          <div class="sensor-item" id="senToF"><span>Ultrasonic ToF</span><strong>OK</strong></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>PWM Servo Actuator <span class="muted">50 Hz Signal</span></h2>
+        <div class="gauge-wrap">
+          <svg width="200" height="110" viewBox="0 0 200 110">
+            <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#1e293b" stroke-width="14" stroke-linecap="round"/>
+            <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#38bdf8" stroke-width="4" stroke-dasharray="4 6"/>
+            <g id="servoNeedle" transform="rotate(0 100 100)">
+              <line x1="100" y1="100" x2="100" y2="30" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="100" cy="100" r="8" fill="#f59e0b"/>
+            </g>
+          </svg>
+          <div class="gauge-readout" id="servoAngleText">90° (Neutral)</div>
+          <div class="pwm-sub" id="servoPwmText">Pulse Width: 1.50 ms</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin Control Panel -->
+    <div class="card admin-panel">
+      <h2>Admin Control Panel <span class="muted" id="adminLockText">Locked</span></h2>
+      <div id="adminLocked" class="locked-box">
+        Only the Admin can modify settings, empty bins, or override hardware.<br/>
+        Click <strong>Admin Login</strong> in the header to unlock.
+      </div>
+
+      <div id="adminControls" class="admin-grid" style="display:none;">
+        <div class="control-box">
+          <label>Empty / Reset Bins</label>
+          <div class="row">
+            <button onclick="emptyBin('metal')">Metal</button>
+            <button onclick="emptyBin('wet')">Wet</button>
+            <button onclick="emptyBin('dry')">Dry</button>
+          </div>
+          <button class="btn-red" onclick="resetAllBins()">Reset All Bins</button>
+        </div>
+
+        <div class="control-box">
+          <label>System Modes</label>
+          <div class="row">
+            <span>Auto-Simulation</span>
+            <button id="btnAutoSim" onclick="toggleAutoSim()">OFF</button>
+          </div>
+          <div class="row">
+            <span>Maintenance Mode</span>
+            <button id="btnMaint" onclick="toggleMaint()">OFF</button>
+          </div>
+        </div>
+
+        <div class="control-box">
+          <label>Manual PWM Servo Override (<span id="sliderVal">90°</span>)</label>
+          <input type="range" id="servoSlider" min="0" max="180" value="90" oninput="manualServo(this.value)" />
+          <div class="row muted"><span>0° Metal</span><span>90° Rest</span><span>180° Dry</span></div>
+        </div>
+
+        <div class="control-box">
+          <label>Alert Threshold (%)</label>
+          <div class="row">
+            <input type="number" id="thresholdInput" min="50" max="100" value="85" />
+            <button class="btn-green" onclick="saveThreshold()">Save</button>
+          </div>
+        </div>
+
+        <div class="control-box">
+          <label>Station Name / Location</label>
+          <input type="text" id="stationInput" />
+          <button class="btn-primary" onclick="saveStation()">Update Station</button>
+        </div>
+
+        <div class="control-box">
+          <label>Change Admin Password</label>
+          <input type="password" id="newPassInput" placeholder="Enter new password" />
+          <button class="btn-amber" onclick="changePassword()">Update Password</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live MQTT Telemetry Log -->
+    <div class="card">
+      <h2>Live MQTT Telemetry Log <span class="muted">smartbin/telemetry</span></h2>
+      <div class="log-actions" id="logAdminBtns" style="display:none;">
+        <button class="btn-green" onclick="exportCSV()">Export CSV</button>
+        <button class="btn-red" onclick="clearLogs()">Clear Log</button>
+      </div>
+      <div class="log-box" id="logBox"></div>
+    </div>
+  </div>
+
+  <!-- Admin Login Modal -->
+  <div class="modal-bg" id="loginModal">
+    <div class="modal">
+      <h3>Admin Login</h3>
+      <p class="muted">Default: <strong>admin</strong> / <strong>admin123</strong></p>
+      <input type="text" id="loginUser" placeholder="Username" value="admin" />
+      <input type="password" id="loginPass" placeholder="Password" />
+      <div id="loginError" style="color:#fca5a5; font-size:0.82rem; display:none;">Invalid username or password.</div>
+      <div class="row">
+        <button onclick="closeModals()">Cancel</button>
+        <button class="btn-amber" onclick="submitLogin()">Login</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share Modal -->
+  <div class="modal-bg" id="shareModal">
+    <div class="modal">
+      <h3>Share Live Dashboard</h3>
+      <div class="qr-wrap"><img id="qrImg" alt="QR Code" /></div>
+      <input type="text" id="shareUrlInput" readonly />
+      <div class="row">
+        <button onclick="closeModals()">Close</button>
+        <button class="btn-primary" onclick="copyShareUrl()">Copy Link</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'smart_waste_iot_v1';
+    const defaultState = {
+      station: 'Campus Block A - Smart Bin #01',
+      threshold: 85,
+      maint: false,
+      adminPass: 'admin123',
+      bins: {
+        metal: { pct: 24, count: 3 },
+        wet:   { pct: 48, count: 6 },
+        dry:   { pct: 32, count: 4 }
+      },
+      servo: 90,
+      logs: []
+    };
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(defaultState);
+    let isAdmin = false;
+    let autoSimTimer = null;
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function addLog(tag, payload) {
+      const time = new Date().toLocaleTimeString([], { hour12: false });
+      state.logs.unshift({ time, tag, payload });
+      if (state.logs.length > 50) state.logs.pop();
+      saveState();
+      renderLogs();
+    }
+
+    function getBarColor(pct) {
+      if (pct >= state.threshold) return 'var(--red)';
+      if (pct >= 60) return 'var(--amber)';
+      return 'var(--green)';
+    }
+
+    function setServo(angle, label = '') {
+      state.servo = Number(angle);
+      const rot = state.servo - 90;
+      document.getElementById('servoNeedle').setAttribute('transform', `rotate(${rot} 100 100)`);
+      const ms = (1.0 + (state.servo / 180)).toFixed(2);
+      const pos = label || (state.servo === 90 ? 'Neutral' : state.servo < 90 ? 'Metal Side' : 'Wet/Dry Side');
+      document.getElementById('servoAngleText').textContent = `${state.servo}° (${pos})`;
+      document.getElementById('servoPwmText').textContent = `Pulse Width: ${ms} ms`;
+      document.getElementById('servoSlider').value = state.servo;
+      document.getElementById('sliderVal').textContent = `${state.servo}°`;
+    }
+
+    function flashSensor(id, text) {
+      const el = document.getElementById(id);
+      el.classList.add('active');
+      el.querySelector('strong').textContent = text;
+      setTimeout(() => {
+        el.classList.remove('active');
+        el.querySelector('strong').textContent = id === 'senToF' ? 'OK' : 'IDLE';
+      }, 1200);
+    }
+
+    function dropWaste(type) {
+      if (state.maint) return;
+      flashSensor('senIR', 'DETECTED');
+      let angle = 90, label = 'Neutral';
+
+      if (type === 'metal') {
+        flashSensor('senInd', 'METAL');
+        angle = 20; label = 'Metal Bin';
+      } else if (type === 'wet') {
+        flashSensor('senMoi', 'WET');
+        angle = 135; label = 'Wet Bin';
+      } else {
+        angle = 170; label = 'Dry Bin';
+      }
+
+      flashSensor('senToF', 'MEASURING');
+      setServo(angle, label);
+
+      const inc = Math.floor(Math.random() * 8) + 7;
+      state.bins[type].pct = Math.min(100, state.bins[type].pct + inc);
+      state.bins[type].count += 1;
+
+      addLog('SENSOR', {
+        waste_type: type.toUpperCase(),
+        servo_angle: angle,
+        fill_pct: state.bins[type].pct,
+        tof_cm: Math.max(4, Math.round(40 - (state.bins[type].pct * 0.36)))
+      });
+
+      renderAll();
+      setTimeout(() => { if (!autoSimTimer) setServo(90, 'Neutral'); }, 1400);
+    }
+
+    function renderAll() {
+      document.getElementById('stationDisplay').textContent = state.station;
+      document.getElementById('stationInput').value = state.station;
+      document.getElementById('thresholdInput').value = state.threshold;
+
+      const alerts = [];
+      ['metal', 'wet', 'dry'].forEach(k => {
+        const b = state.bins[k];
+        const dist = Math.max(4, Math.round(40 - (b.pct * 0.36)));
+        document.getElementById(`${k}Pct`).textContent = `${b.pct}%`;
+        document.getElementById(`${k}Dist`).textContent = `ToF: ${dist} cm`;
+        document.getElementById(`${k}Count`).textContent = `Items: ${b.count}`;
+        const bar = document.getElementById(`${k}Bar`);
+        bar.style.width = `${b.pct}%`;
+        bar.style.background = getBarColor(b.pct);
+        if (b.pct >= state.threshold) alerts.push(`${k.toUpperCase()} (${b.pct}%)`);
+      
