@@ -3,446 +3,345 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IoT Smart Waste Segregation & Monitoring System</title>
+  <title>IoT Smart Waste Segregation & Monitoring</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --card: #111827;
-      --card-2: #1e293b;
-      --border: #26334a;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --green: #10b981;
-      --amber: #f59e0b;
-      --red: #ef4444;
-      --blue: #38bdf8;
-      --purple: #a78bfa;
+      --bg:#0b1120; --card:#111827; --card2:#1e293b; --border:#26334a;
+      --text:#f1f5f9; --muted:#94a3b8; --green:#10b981; --amber:#f59e0b; --red:#ef4444; --blue:#38bdf8;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 14px; line-height: 1.45; }
-    .container { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
-
-    /* Header */
-    .header {
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      padding: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-    }
-    .title-wrap h1 { font-size: 1.15rem; font-weight: 700; color: #fff; }
-    .station-sub { font-size: 0.85rem; color: var(--muted); margin-top: 3px; }
-    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-
-    .pill {
-      padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
-      border: 1px solid var(--border); background: var(--card-2); color: var(--text); display: inline-flex; align-items: center; gap: 6px;
-    }
-    .pill.online { border-color: rgba(16,185,129,.4); color: var(--green); background: rgba(16,185,129,.1); }
-    .pill.admin { border-color: rgba(245,158,11,.5); color: var(--amber); background: rgba(245,158,11,.12); }
-    .pill.public { border-color: rgba(56,189,248,.4); color: var(--blue); background: rgba(56,189,248,.1); }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; display: inline-block; }
-
-    button {
-      cursor: pointer; border: 1px solid var(--border); background: var(--card-2); color: var(--text);
-      padding: 8px 14px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; transition: .15s;
-    }
-    button:hover:not(:disabled) { filter: brightness(1.15); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
-    .btn-green { background: rgba(16,185,129,.18); border-color: var(--green); color: #6ee7b7; }
-    .btn-amber { background: rgba(245,158,11,.18); border-color: var(--amber); color: #fcd34d; }
-    .btn-red { background: rgba(239,68,68,.18); border-color: var(--red); color: #fca5a5; }
-
-    /* Banner */
-    .banner {
-      display: none; padding: 12px 16px; border-radius: 12px; font-size: 0.88rem; font-weight: 600;
-      border: 1px solid var(--amber); background: rgba(245,158,11,.12); color: #fcd34d;
-    }
-    .banner.show { display: block; }
-    .banner.alert { border-color: var(--red); background: rgba(239,68,68,.14); color: #fca5a5; }
-
-    /* Cards & Grids */
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
-    .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px;
-    }
-    .card h2 { font-size: 0.95rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
-    .muted { color: var(--muted); font-size: 0.8rem; }
-
-    /* Bin Cards */
-    .bin-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .bin-pct { font-size: 1.6rem; font-weight: 800; }
-    .bar-bg { width: 100%; height: 12px; background: #0f172a; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
-    .bar-fill { height: 100%; width: 0%; transition: width .4s ease, background .3s ease; border-radius: 999px; }
-    .bin-meta { display: flex; justify-content: space-between; margin-top: 10px; font-size: 0.8rem; color: var(--muted); }
-
-    /* Disposal Buttons */
-    .drop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .drop-btn { padding: 14px 8px; text-align: center; border-radius: 12px; font-size: 0.88rem; }
-
-    /* Sensors */
-    .sensor-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .sensor-item {
-      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
-      display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; transition: .2s;
-    }
-    .sensor-item.active { border-color: var(--green); background: rgba(16,185,129,.15); color: #6ee7b7; }
-
-    /* PWM Gauge */
-    .gauge-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-    .gauge-readout { font-size: 1.25rem; font-weight: 700; color: var(--blue); }
-    .pwm-sub { font-size: 0.8rem; color: var(--muted); }
-
-    /* Admin Panel */
-    .admin-panel { border-color: rgba(245,158,11,.45); }
-    .locked-box {
-      text-align: center; padding: 18px; background: rgba(15,23,42,.7); border: 1px dashed var(--border);
-      border-radius: 12px; color: var(--muted); font-size: 0.86rem;
-    }
-    .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    .control-box { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-    .control-box label { font-size: 0.78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    input[type="text"], input[type="password"], input[type="number"] {
-      width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
-      background: #0b1120; color: #fff; font-size: 0.86rem;
-    }
-    input[type="range"] { width: 100%; accent-color: var(--amber); }
-
-    /* Mobile-Friendly MQTT Log */
-    .log-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-    .log-box {
-      background: #060b16; border: 1px solid var(--border); border-radius: 12px;
-      max-height: 280px; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px;
-    }
-    .log-entry { background: #0f172a; border: 1px solid #1e293b; border-radius: 10px; padding: 8px 10px; }
-    .log-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 0.75rem; color: var(--muted); }
-    .tag { padding: 2px 7px; border-radius: 6px; font-weight: 700; font-size: 0.7rem; }
-    .tag.SYSTEM { background: rgba(16,185,129,.18); color: #6ee7b7; }
-    .tag.SENSOR { background: rgba(56,189,248,.18); color: #7dd3fc; }
-    .tag.AUTH { background: rgba(167,139,250,.18); color: #c4b5fd; }
-    .tag.ADMIN { background: rgba(245,158,11,.18); color: #fcd34d; }
-    .log-json {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.76rem;
-      color: #e2e8f0; overflow-x: auto; white-space: pre; padding-bottom: 2px;
-    }
-
-    /* Modals */
-    .modal-bg {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,.72); z-index: 50;
-      align-items: center; justify-content: center; padding: 16px;
-    }
-    .modal-bg.open { display: flex; }
-    .modal {
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      width: 100%; max-width: 380px; padding: 20px; display: flex; flex-direction: column; gap: 12px;
-    }
-    .qr-wrap { text-align: center; background: #fff; padding: 12px; border-radius: 12px; width: fit-content; margin: 4px auto; }
-    .qr-wrap img { display: block; width: 170px; height: 170px; }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,-apple-system,sans-serif; }
+    body { background:var(--bg); color:var(--text); padding:14px; line-height:1.4; }
+    .wrap { max-width:1000px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:15px; }
+    .header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; }
+    h1 { font-size:1.1rem; color:#fff; }
+    h2 { font-size:.95rem; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; }
+    .muted { color:var(--muted); font-size:.8rem; }
+    .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
+    .pill { padding:5px 11px; border-radius:99px; font-size:.76rem; font-weight:600; border:1px solid var(--border); background:var(--card2); }
+    .pill.online { color:var(--green); border-color:var(--green); }
+    .pill.public { color:var(--blue); border-color:var(--blue); }
+    .pill.admin { color:var(--amber); border-color:var(--amber); }
+    button { cursor:pointer; border:1px solid var(--border); background:var(--card2); color:#fff; padding:8px 13px; border-radius:9px; font-size:.84rem; font-weight:600; }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    .b-blue { background:#0284c7; border-color:var(--blue); }
+    .b-green { background:rgba(16,185,129,.2); border-color:var(--green); color:#6ee7b7; }
+    .b-amber { background:rgba(245,158,11,.2); border-color:var(--amber); color:#fcd34d; }
+    .b-red { background:rgba(239,68,68,.2); border-color:var(--red); color:#fca5a5; }
+    .banner { display:none; padding:10px 14px; border-radius:10px; font-size:.85rem; font-weight:600; border:1px solid var(--amber); background:rgba(245,158,11,.14); color:#fcd34d; }
+    .banner.show { display:block; }
+    .banner.alert { border-color:var(--red); background:rgba(239,68,68,.15); color:#fca5a5; }
+    .g3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+    .g2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:12px; }
+    .pct { font-size:1.5rem; font-weight:800; }
+    .bar { height:11px; background:#0f172a; border-radius:99px; overflow:hidden; margin:8px 0; border:1px solid var(--border); }
+    .fill { height:100%; width:0%; transition:width .35s; border-radius:99px; }
+    .drops { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+    .drops button { padding:12px 6px; }
+    .sensors { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+    .sen { background:var(--card2); border:1px solid var(--border); border-radius:10px; padding:9px 11px; display:flex; justify-content:space-between; font-size:.8rem; }
+    .sen.on { border-color:var(--green); background:rgba(16,185,129,.18); color:#6ee7b7; }
+    .gauge { text-align:center; }
+    .locked { text-align:center; padding:16px; border:1px dashed var(--border); border-radius:10px; color:var(--muted); font-size:.84rem; }
+    .cbox { background:var(--card2); border:1px solid var(--border); border-radius:10px; padding:11px; display:flex; flex-direction:column; gap:8px; }
+    .cbox label { font-size:.74rem; color:var(--muted); font-weight:700; text-transform:uppercase; }
+    input[type=text],input[type=password],input[type=number] { width:100%; padding:8px; border-radius:8px; border:1px solid var(--border); background:#0b1120; color:#fff; }
+    input[type=range] { width:100%; accent-color:var(--amber); }
+    .logs { background:#060b16; border:1px solid var(--border); border-radius:10px; max-height:240px; overflow-y:auto; padding:8px; display:flex; flex-direction:column; gap:7px; }
+    .le { background:#0f172a; border-radius:8px; padding:7px 9px; font-size:.75rem; }
+    .lj { font-family:monospace; color:#e2e8f0; overflow-x:auto; white-space:pre; margin-top:4px; }
+    .mbg { display:none; position:fixed; inset:0; background:rgba(0,0,0,.75); z-index:99; align-items:center; justify-content:center; padding:14px; }
+    .mbg.open { display:flex; }
+    .modal { background:var(--card); border:1px solid var(--border); border-radius:14px; width:100%; max-width:360px; padding:18px; display:flex; flex-direction:column; gap:10px; }
+    .qr { background:#fff; padding:10px; border-radius:10px; width:fit-content; margin:0 auto; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <!-- Header -->
-    <div class="header">
-      <div class="title-wrap">
-        <h1>IoT Smart Waste Segregation & Monitoring</h1>
-        <div class="station-sub" id="stationDisplay">Campus Block A - Smart Bin #01</div>
-      </div>
-      <div class="header-actions">
-        <span class="pill online"><span class="dot"></span> MQTT Online</span>
-        <span class="pill public" id="roleBadge">Public View</span>
-        <button class="btn-primary" onclick="openShareModal()">Share App</button>
-        <button id="authBtn" class="btn-amber" onclick="handleAuthClick()">Admin Login</button>
-      </div>
+<div class="wrap">
+  <div class="card header">
+    <div>
+      <h1>IoT Smart Waste Segregation & Monitoring</h1>
+      <div class="muted" id="stDisp">Campus Block A - Smart Bin #01</div>
     </div>
-
-    <!-- Banners -->
-    <div id="maintBanner" class="banner">Maintenance Mode Active — Public waste disposal is temporarily locked by Admin.</div>
-    <div id="alertBanner" class="banner alert"></div>
-
-    <!-- Live Bin Fill Levels -->
-    <div class="grid-3">
-      <div class="card">
-        <div class="bin-top">
-          <strong>Metal Bin</strong>
-          <span class="bin-pct" id="metalPct">0%</span>
-        </div>
-        <div class="bar-bg"><div class="bar-fill" id="metalBar"></div></div>
-        <div class="bin-meta">
-          <span id="metalDist">ToF: 40 cm</span>
-          <span id="metalCount">Items: 0</span>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="bin-top">
-          <strong>Wet Bin</strong>
-          <span class="bin-pct" id="wetPct">0%</span>
-        </div>
-        <div class="bar-bg"><div class="bar-fill" id="wetBar"></div></div>
-        <div class="bin-meta">
-          <span id="wetDist">ToF: 40 cm</span>
-          <span id="wetCount">Items: 0</span>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="bin-top">
-          <strong>Dry Bin</strong>
-          <span class="bin-pct" id="dryPct">0%</span>
-        </div>
-        <div class="bar-bg"><div class="bar-fill" id="dryBar"></div></div>
-        <div class="bin-meta">
-          <span id="dryDist">ToF: 40 cm</span>
-          <span id="dryCount">Items: 0</span>
-        </div>
-      </div>
+    <div class="row">
+      <span class="pill online">● MQTT Online</span>
+      <span class="pill public" id="rBadge">Public View</span>
+      <button class="b-blue" id="btnShare">Share App</button>
+      <button class="b-amber" id="btnAuth">Admin Login</button>
     </div>
+  </div>
 
-    <!-- Public Waste Drop Controls -->
+  <div id="mBanner" class="banner">Maintenance Mode Active — Public disposal is locked by Admin.</div>
+  <div id="aBanner" class="banner alert"></div>
+
+  <div class="g3">
     <div class="card">
-      <h2>Waste Segregation Simulator <span class="muted">Public Access</span></h2>
-      <div class="drop-grid">
-        <button class="drop-btn btn-primary" id="btnMetal" onclick="dropWaste('metal')">Drop Metal</button>
-        <button class="drop-btn btn-green" id="btnWet" onclick="dropWaste('wet')">Drop Wet</button>
-        <button class="drop-btn btn-amber" id="btnDry" onclick="dropWaste('dry')">Drop Dry</button>
-      </div>
+      <div class="row"><strong>Metal Bin</strong><span class="pct" id="mPct">0%</span></div>
+      <div class="bar"><div class="fill" id="mBar"></div></div>
+      <div class="row muted"><span id="mDist">ToF: 40 cm</span><span id="mCnt">Items: 0</span></div>
     </div>
-
-    <!-- Sensors & PWM Gauge -->
-    <div class="grid-2">
-      <div class="card">
-        <h2>Sensor Diagnostics <span class="muted">ESP32 Live</span></h2>
-        <div class="sensor-list">
-          <div class="sensor-item" id="senIR"><span>IR Entry</span><strong>IDLE</strong></div>
-          <div class="sensor-item" id="senInd"><span>Inductive</span><strong>IDLE</strong></div>
-          <div class="sensor-item" id="senMoi"><span>Moisture</span><strong>IDLE</strong></div>
-          <div class="sensor-item" id="senToF"><span>Ultrasonic ToF</span><strong>OK</strong></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>PWM Servo Actuator <span class="muted">50 Hz Signal</span></h2>
-        <div class="gauge-wrap">
-          <svg width="200" height="110" viewBox="0 0 200 110">
-            <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#1e293b" stroke-width="14" stroke-linecap="round"/>
-            <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#38bdf8" stroke-width="4" stroke-dasharray="4 6"/>
-            <g id="servoNeedle" transform="rotate(0 100 100)">
-              <line x1="100" y1="100" x2="100" y2="30" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>
-              <circle cx="100" cy="100" r="8" fill="#f59e0b"/>
-            </g>
-          </svg>
-          <div class="gauge-readout" id="servoAngleText">90° (Neutral)</div>
-          <div class="pwm-sub" id="servoPwmText">Pulse Width: 1.50 ms</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Admin Control Panel -->
-    <div class="card admin-panel">
-      <h2>Admin Control Panel <span class="muted" id="adminLockText">Locked</span></h2>
-      <div id="adminLocked" class="locked-box">
-        Only the Admin can modify settings, empty bins, or override hardware.<br/>
-        Click <strong>Admin Login</strong> in the header to unlock.
-      </div>
-
-      <div id="adminControls" class="admin-grid" style="display:none;">
-        <div class="control-box">
-          <label>Empty / Reset Bins</label>
-          <div class="row">
-            <button onclick="emptyBin('metal')">Metal</button>
-            <button onclick="emptyBin('wet')">Wet</button>
-            <button onclick="emptyBin('dry')">Dry</button>
-          </div>
-          <button class="btn-red" onclick="resetAllBins()">Reset All Bins</button>
-        </div>
-
-        <div class="control-box">
-          <label>System Modes</label>
-          <div class="row">
-            <span>Auto-Simulation</span>
-            <button id="btnAutoSim" onclick="toggleAutoSim()">OFF</button>
-          </div>
-          <div class="row">
-            <span>Maintenance Mode</span>
-            <button id="btnMaint" onclick="toggleMaint()">OFF</button>
-          </div>
-        </div>
-
-        <div class="control-box">
-          <label>Manual PWM Servo Override (<span id="sliderVal">90°</span>)</label>
-          <input type="range" id="servoSlider" min="0" max="180" value="90" oninput="manualServo(this.value)" />
-          <div class="row muted"><span>0° Metal</span><span>90° Rest</span><span>180° Dry</span></div>
-        </div>
-
-        <div class="control-box">
-          <label>Alert Threshold (%)</label>
-          <div class="row">
-            <input type="number" id="thresholdInput" min="50" max="100" value="85" />
-            <button class="btn-green" onclick="saveThreshold()">Save</button>
-          </div>
-        </div>
-
-        <div class="control-box">
-          <label>Station Name / Location</label>
-          <input type="text" id="stationInput" />
-          <button class="btn-primary" onclick="saveStation()">Update Station</button>
-        </div>
-
-        <div class="control-box">
-          <label>Change Admin Password</label>
-          <input type="password" id="newPassInput" placeholder="Enter new password" />
-          <button class="btn-amber" onclick="changePassword()">Update Password</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Live MQTT Telemetry Log -->
     <div class="card">
-      <h2>Live MQTT Telemetry Log <span class="muted">smartbin/telemetry</span></h2>
-      <div class="log-actions" id="logAdminBtns" style="display:none;">
-        <button class="btn-green" onclick="exportCSV()">Export CSV</button>
-        <button class="btn-red" onclick="clearLogs()">Clear Log</button>
-      </div>
-      <div class="log-box" id="logBox"></div>
+      <div class="row"><strong>Wet Bin</strong><span class="pct" id="wPct">0%</span></div>
+      <div class="bar"><div class="fill" id="wBar"></div></div>
+      <div class="row muted"><span id="wDist">ToF: 40 cm</span><span id="wCnt">Items: 0</span></div>
+    </div>
+    <div class="card">
+      <div class="row"><strong>Dry Bin</strong><span class="pct" id="dPct">0%</span></div>
+      <div class="bar"><div class="fill" id="dBar"></div></div>
+      <div class="row muted"><span id="dDist">ToF: 40 cm</span><span id="dCnt">Items: 0</span></div>
     </div>
   </div>
 
-  <!-- Admin Login Modal -->
-  <div class="modal-bg" id="loginModal">
-    <div class="modal">
-      <h3>Admin Login</h3>
-      <p class="muted">Default: <strong>admin</strong> / <strong>admin123</strong></p>
-      <input type="text" id="loginUser" placeholder="Username" value="admin" />
-      <input type="password" id="loginPass" placeholder="Password" />
-      <div id="loginError" style="color:#fca5a5; font-size:0.82rem; display:none;">Invalid username or password.</div>
-      <div class="row">
-        <button onclick="closeModals()">Cancel</button>
-        <button class="btn-amber" onclick="submitLogin()">Login</button>
+  <div class="card">
+    <h2>Waste Segregation Simulator <span class="muted">Public Access</span></h2>
+    <div class="drops">
+      <button class="b-blue" id="dropM">Drop Metal</button>
+      <button class="b-green" id="dropW">Drop Wet</button>
+      <button class="b-amber" id="dropD">Drop Dry</button>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <h2>Sensor Diagnostics <span class="muted">ESP32 Live</span></h2>
+      <div class="sensors">
+        <div class="sen" id="sIR"><span>IR Entry</span><strong>IDLE</strong></div>
+        <div class="sen" id="sInd"><span>Inductive</span><strong>IDLE</strong></div>
+        <div class="sen" id="sMoi"><span>Moisture</span><strong>IDLE</strong></div>
+        <div class="sen" id="sToF"><span>Ultrasonic</span><strong>OK</strong></div>
+      </div>
+    </div>
+    <div class="card gauge">
+      <h2>PWM Servo Actuator <span class="muted">50 Hz</span></h2>
+      <svg width="190" height="100" viewBox="0 0 200 110">
+        <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#1e293b" stroke-width="14" stroke-linecap="round"/>
+        <g id="needle" transform="rotate(0 100 100)">
+          <line x1="100" y1="100" x2="100" y2="30" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="100" cy="100" r="8" fill="#f59e0b"/>
+        </g>
+      </svg>
+      <div id="sAng" style="font-weight:700;color:var(--blue)">90° (Neutral)</div>
+      <div id="sPwm" class="muted">Pulse Width: 1.50 ms</div>
+    </div>
+  </div>
+
+  <div class="card" style="border-color:rgba(245,158,11,.45)">
+    <h2>Admin Control Panel <span class="muted" id="aLockTxt">Locked</span></h2>
+    <div id="aLocked" class="locked">Only Admin can modify settings or reset bins. Tap <strong>Admin Login</strong> above.</div>
+    <div id="aPanel" class="g3" style="display:none">
+      <div class="cbox">
+        <label>Empty / Reset Bins</label>
+        <div class="row">
+          <button id="empM">Metal</button><button id="empW">Wet</button><button id="empD">Dry</button>
+        </div>
+        <button class="b-red" id="empAll">Reset All Bins</button>
+      </div>
+      <div class="cbox">
+        <label>System Modes</label>
+        <div class="row"><span>Auto-Simulation</span><button id="togAuto">OFF</button></div>
+        <div class="row"><span>Maintenance Mode</span><button id="togMaint">OFF</button></div>
+      </div>
+      <div class="cbox">
+        <label>Manual PWM Servo (<span id="slVal">90°</span>)</label>
+        <input type="range" id="sRange" min="0" max="180" value="90" />
+      </div>
+      <div class="cbox">
+        <label>Alert Threshold (%)</label>
+        <div class="row"><input type="number" id="thIn" min="50" max="100" value="85" /><button class="b-green" id="svTh">Save</button></div>
+      </div>
+      <div class="cbox">
+        <label>Station Name</label>
+        <input type="text" id="stIn" />
+        <button class="b-blue" id="svSt">Update</button>
+      </div>
+      <div class="cbox">
+        <label>Change Admin Password</label>
+        <input type="password" id="pwIn" placeholder="New password" />
+        <button class="b-amber" id="svPw">Update Password</button>
       </div>
     </div>
   </div>
 
-  <!-- Share Modal -->
-  <div class="modal-bg" id="shareModal">
-    <div class="modal">
-      <h3>Share Live Dashboard</h3>
-      <div class="qr-wrap"><img id="qrImg" alt="QR Code" /></div>
-      <input type="text" id="shareUrlInput" readonly />
-      <div class="row">
-        <button onclick="closeModals()">Close</button>
-        <button class="btn-primary" onclick="copyShareUrl()">Copy Link</button>
-      </div>
+  <div class="card">
+    <h2>Live MQTT Telemetry Log <span class="muted">smartbin/telemetry</span></h2>
+    <div class="row" id="logBtns" style="display:none;margin-bottom:8px;justify-content:flex-start">
+      <button class="b-green" id="btnCsv">Export CSV</button>
+      <button class="b-red" id="btnClr">Clear Log</button>
+    </div>
+    <div class="logs" id="logBox"></div>
+  </div>
+</div>
+
+<!-- Login Modal -->
+<div class="mbg" id="mLogin">
+  <div class="modal">
+    <h3>Admin Login</h3>
+    <div class="muted">Default: <strong>admin</strong> / <strong>admin123</strong></div>
+    <input type="text" id="uIn" value="admin" placeholder="Username" />
+    <input type="password" id="pIn" placeholder="Password" />
+    <div id="lErr" style="color:#fca5a5;font-size:.8rem;display:none">Invalid username or password.</div>
+    <div class="row">
+      <button id="cLogin">Cancel</button>
+      <button class="b-amber" id="doLogin">Login</button>
     </div>
   </div>
+</div>
 
-  <script>
-    const STORAGE_KEY = 'smart_waste_iot_v1';
-    const defaultState = {
-      station: 'Campus Block A - Smart Bin #01',
-      threshold: 85,
-      maint: false,
-      adminPass: 'admin123',
-      bins: {
-        metal: { pct: 24, count: 3 },
-        wet:   { pct: 48, count: 6 },
-        dry:   { pct: 32, count: 4 }
-      },
-      servo: 90,
-      logs: []
-    };
+<!-- Share Modal -->
+<div class="mbg" id="mShare">
+  <div class="modal">
+    <h3>Share Live Dashboard</h3>
+    <div class="qr"><img id="qrImg" width="160" height="160" alt="QR" /></div>
+    <input type="text" id="shUrl" readonly />
+    <div class="row">
+      <button id="cShare">Close</button>
+      <button class="b-blue" id="cpUrl">Copy Link</button>
+    </div>
+  </div>
+</div>
 
-    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(defaultState);
-    let isAdmin = false;
-    let autoSimTimer = null;
+<script>
+(function() {
+  var KEY = 'smart_waste_v2';
+  var def = {
+    station: 'Campus Block A - Smart Bin #01', threshold: 85, maint: false, pass: 'admin123', servo: 90,
+    bins: { metal:{pct:24,cnt:3}, wet:{pct:48,cnt:6}, dry:{pct:32,cnt:4} }, logs: []
+  };
+  var state;
+  try { state = JSON.parse(localStorage.getItem(KEY)) || JSON.parse(JSON.stringify(def)); }
+  catch(e) { state = JSON.parse(JSON.stringify(def)); }
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
+  var isAdmin = false, timer = null;
+  var $ = function(id){ return document.getElementById(id); };
 
-    function addLog(tag, payload) {
-      const time = new Date().toLocaleTimeString([], { hour12: false });
-      state.logs.unshift({ time, tag, payload });
-      if (state.logs.length > 50) state.logs.pop();
-      saveState();
-      renderLogs();
-    }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
 
-    function getBarColor(pct) {
-      if (pct >= state.threshold) return 'var(--red)';
-      if (pct >= 60) return 'var(--amber)';
-      return 'var(--green)';
-    }
+  function addLog(tag, obj){
+    var t = new Date().toTimeString().slice(0,8);
+    state.logs.unshift({t:t, tag:tag, obj:obj});
+    if(state.logs.length > 40) state.logs.pop();
+    save();
+    $('logBox').innerHTML = state.logs.map(function(l){
+      return '<div class="le"><span class="muted">['+l.t+']</span> <strong>'+l.tag+'</strong><div class="lj">'+JSON.stringify(l.obj)+'</div></div>';
+    }).join('');
+  }
 
-    function setServo(angle, label = '') {
-      state.servo = Number(angle);
-      const rot = state.servo - 90;
-      document.getElementById('servoNeedle').setAttribute('transform', `rotate(${rot} 100 100)`);
-      const ms = (1.0 + (state.servo / 180)).toFixed(2);
-      const pos = label || (state.servo === 90 ? 'Neutral' : state.servo < 90 ? 'Metal Side' : 'Wet/Dry Side');
-      document.getElementById('servoAngleText').textContent = `${state.servo}° (${pos})`;
-      document.getElementById('servoPwmText').textContent = `Pulse Width: ${ms} ms`;
-      document.getElementById('servoSlider').value = state.servo;
-      document.getElementById('sliderVal').textContent = `${state.servo}°`;
-    }
+  function setServo(ang, lbl){
+    state.servo = Number(ang);
+    $('needle').setAttribute('transform', 'rotate('+(state.servo - 90)+' 100 100)');
+    $('sAng').textContent = state.servo + '° (' + (lbl || (state.servo===90?'Neutral':'Active')) + ')';
+    $('sPwm').textContent = 'Pulse Width: ' + (1 + state.servo/180).toFixed(2) + ' ms';
+    $('sRange').value = state.servo;
+    $('slVal').textContent = state.servo + '°';
+  }
 
-    function flashSensor(id, text) {
-      const el = document.getElementById(id);
-      el.classList.add('active');
-      el.querySelector('strong').textContent = text;
-      setTimeout(() => {
-        el.classList.remove('active');
-        el.querySelector('strong').textContent = id === 'senToF' ? 'OK' : 'IDLE';
-      }, 1200);
-    }
+  function flash(id, txt){
+    var el = $(id); el.classList.add('on'); el.querySelector('strong').textContent = txt;
+    setTimeout(function(){ el.classList.remove('on'); el.querySelector('strong').textContent = id==='sToF'?'OK':'IDLE'; }, 1100);
+  }
 
-    function dropWaste(type) {
-      if (state.maint) return;
-      flashSensor('senIR', 'DETECTED');
-      let angle = 90, label = 'Neutral';
+  function render(){
+    $('stDisp').textContent = state.station;
+    $('stIn').value = state.station;
+    $('thIn').value = state.threshold;
 
-      if (type === 'metal') {
-        flashSensor('senInd', 'METAL');
-        angle = 20; label = 'Metal Bin';
-      } else if (type === 'wet') {
-        flashSensor('senMoi', 'WET');
-        angle = 135; label = 'Wet Bin';
-      } else {
-        angle = 170; label = 'Dry Bin';
-      }
+    var map = [['metal','m'],['wet','w'],['dry','d']], alerts = [];
+    map.forEach(function(p){
+      var b = state.bins[p[0]], k = p[1];
+      var dist = Math.max(4, Math.round(40 - b.pct * 0.36));
+      $(k+'Pct').textContent = b.pct + '%';
+      $(k+'Dist').textContent = 'ToF: ' + dist + ' cm';
+      $(k+'Cnt').textContent = 'Items: ' + b.cnt;
+      $(k+'Bar').style.width = b.pct + '%';
+      $(k+'Bar').style.background = b.pct >= state.threshold ? 'var(--red)' : (b.pct >= 60 ? 'var(--amber)' : 'var(--green)');
+      if(b.pct >= state.threshold) alerts.push(p[0].toUpperCase() + ' (' + b.pct + '%)');
+    });
 
-      flashSensor('senToF', 'MEASURING');
-      setServo(angle, label);
+    $('aBanner').classList.toggle('show', alerts.length > 0);
+    if(alerts.length) $('aBanner').textContent = 'High Fill Alert (>=' + state.threshold + '%): ' + alerts.join(', ');
+    $('mBanner').classList.toggle('show', state.maint);
+    $('dropM').disabled = $('dropW').disabled = $('dropD').disabled = state.maint;
 
-      const inc = Math.floor(Math.random() * 8) + 7;
-      state.bins[type].pct = Math.min(100, state.bins[type].pct + inc);
-      state.bins[type].count += 1;
+    $('rBadge').textContent = isAdmin ? 'Admin Mode' : 'Public View';
+    $('rBadge').className = 'pill ' + (isAdmin ? 'admin' : 'public');
+    $('btnAuth').textContent = isAdmin ? 'Logout' : 'Admin Login';
+    $('btnAuth').className = isAdmin ? 'b-red' : 'b-amber';
+    $('aLocked').style.display = isAdmin ? 'none' : 'block';
+    $('aPanel').style.display = isAdmin ? 'grid' : 'none';
+    $('logBtns').style.display = isAdmin ? 'flex' : 'none';
+    $('aLockTxt').textContent = isAdmin ? 'Unlocked' : 'Locked';
+    $('togMaint').textContent = state.maint ? 'ON' : 'OFF';
+    $('togAuto').textContent = timer ? 'ON' : 'OFF';
+    setServo(state.servo);
+    save();
+  }
 
-      addLog('SENSOR', {
-        waste_type: type.toUpperCase(),
-        servo_angle: angle,
-        fill_pct: state.bins[type].pct,
-        tof_cm: Math.max(4, Math.round(40 - (state.bins[type].pct * 0.36)))
-      });
+  function drop(type){
+    if(state.maint) return;
+    flash('sIR','DETECTED'); flash('sToF','MEASURING');
+    var ang = type==='metal'?20:(type==='wet'?135:170);
+    if(type==='metal') flash('sInd','METAL');
+    if(type==='wet') flash('sMoi','WET');
+    setServo(ang, type.toUpperCase() + ' Bin');
+    state.bins[type].pct = Math.min(100, state.bins[type].pct + Math.floor(Math.random()*8)+7);
+    state.bins[type].cnt += 1;
+    addLog('SENSOR', {waste:type.toUpperCase(), servo:ang, fill_pct:state.bins[type].pct});
+    render();
+    setTimeout(function(){ if(!timer) setServo(90,'Neutral'); }, 1300);
+  }
 
-      renderAll();
-      setTimeout(() => { if (!autoSimTimer) setServo(90, 'Neutral'); }, 1400);
-    }
+  $('dropM').onclick = function(){ drop('metal'); };
+  $('dropW').onclick = function(){ drop('wet'); };
+  $('dropD').onclick = function(){ drop('dry'); };
 
-    function renderAll() {
-      document.getElementById('stationDisplay').textContent = state.station;
-      document.getElementById('stationInput').value = state.station;
-      document.getElementById('thresholdInput').value = state.threshold;
+  $('btnAuth').onclick = function(){
+    if(isAdmin){ isAdmin=false; addLog('AUTH',{event:'logout'}); render(); }
+    else { $('pIn').value=''; $('lErr').style.display='none'; $('mLogin').classList.add('open'); }
+  };
+  $('cLogin').onclick = function(){ $('mLogin').classList.remove('open'); };
+  $('doLogin').onclick = function(){
+    if($('uIn').value.trim()==='admin' && $('pIn').value===state.pass){
+      isAdmin=true; $('mLogin').classList.remove('open'); addLog('AUTH',{event:'admin_login'}); render();
+    } else { $('lErr').style.display='block'; }
+  };
 
-      const alerts = [];
-      ['metal', 'wet', 'dry'].forEach(k => {
-        const b = state.bins[k];
-        const dist = Math.max(4, Math.round(40 - (b.pct * 0.36)));
-        document.getElementById(`${k}Pct`).textContent = `${b.pct}%`;
-        document.getElementById(`${k}Dist`).textContent = `ToF: ${dist} cm`;
-        document.getElementById(`${k}Count`).textContent = `Items: ${b.count}`;
-        const bar = document.getElementById(`${k}Bar`);
-        bar.style.width = `${b.pct}%`;
-        bar.style.background = getBarColor(b.pct);
-        if (b.pct >= state.threshold) alerts.push(`${k.toUpperCase()} (${b.pct}%)`);
-      
+  $('btnShare').onclick = function(){
+    var u = window.location.href;
+    $('shUrl').value = u;
+    $('qrImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(u);
+    $('mShare').classList.add('open');
+  };
+  $('cShare').onclick = function(){ $('mShare').classList.remove('open'); };
+  $('cpUrl').onclick = function(){
+    $('shUrl').select();
+    try { navigator.clipboard.writeText($('shUrl').value); } catch(e){}
+    alert('Link copied!');
+  };
+
+  $('empM').onclick = function(){ state.bins.metal={pct:0,cnt:0}; addLog('ADMIN',{empty:'metal'}); render(); };
+  $('empW').onclick = function(){ state.bins.wet={pct:0,cnt:0}; addLog('ADMIN',{empty:'wet'}); render(); };
+  $('empD').onclick = function(){ state.bins.dry={pct:0,cnt:0}; addLog('ADMIN',{empty:'dry'}); render(); };
+  $('empAll').onclick = function(){ state.bins={metal:{pct:0,cnt:0},wet:{pct:0,cnt:0},dry:{pct:0,cnt:0}}; addLog('ADMIN',{action:'reset_all'}); render(); };
+  $('togMaint').onclick = function(){ state.maint=!state.maint; addLog('ADMIN',{maint:state.maint}); render(); };
+  $('togAuto').onclick = function(){
+    if(timer){ clearInterval(timer); timer=null; }
+    else { timer=setInterval(function(){ if(!state.maint) drop(['metal','wet','dry'][Math.floor(Math.random()*3)]); }, 2500); }
+    render();
+  };
+  $('sRange').oninput = function(){ setServo(this.value, 'Manual'); save(); };
+  $('svTh').onclick = function(){ state.threshold = Math.max(50, Math.min(100, Number($('thIn').value)||85)); addLog('ADMIN',{threshold:state.threshold}); render(); };
+  $('svSt').onclick = function(){ if($('stIn').value.trim()){ state.station=$('stIn').value.trim(); addLog('ADMIN',{station:state.station}); render(); } };
+  $('svPw').onclick = function(){ if($('pwIn').value.length>=4){ state.pass=$('pwIn').value; $('pwIn').value=''; save(); alert('Password updated!'); } else alert('Min 4 characters.'); };
+  $('btnClr').onclick = function(){ state.logs=[]; addLog('ADMIN',{action:'logs_cleared'}); };
+  $('btnCsv').onclick = function(){
+    var csv = 'Time,Tag,Payload\n' + state.logs.map(function(l){ return '"'+l.t+'","'+l.tag+'","'+JSON.stringify(l.obj).replace(/"/g,'""')+'"'; }).join('\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='mqtt_log.csv'; a.click();
+  };
+
+  if(!state.logs.length) addLog('SYSTEM', {status:'MQTT Online', mode:'Public View'});
+  else $('logBox').innerHTML = state.logs.map(function(l){ return '<div class="le"><span class="muted">['+l.t+']</span> <strong>'+l.tag+'</strong><div class="lj">'+JSON.stringify(l.obj)+'</div></div>'; }).join('');
+  render();
+})();
+</script>
+</body>
+</html>
