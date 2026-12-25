@@ -47,6 +47,7 @@
     .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
     .pill { padding:5px 11px; border-radius:99px; font-size:.76rem; font-weight:600; border:1px solid var(--border); background:var(--card2); color:var(--text); }
     .pill.online { color:var(--green); border-color:var(--green); }
+    .pill.offline { color:var(--red); border-color:var(--red); }
     .pill.public { color:var(--blue); border-color:var(--blue); }
     .pill.admin { color:var(--amber); border-color:var(--amber); }
     button { cursor:pointer; border:1px solid var(--btn-border); background:var(--btn-bg); color:var(--btn-text); padding:8px 13px; border-radius:9px; font-size:.84rem; font-weight:600; touch-action:manipulation; -webkit-tap-highlight-color:transparent; transition:transform .08s, opacity .15s; }
@@ -61,6 +62,7 @@
     .banner.show { display:block; }
     .banner.alert { border-color:var(--red); background:var(--alert-bg); color:var(--alert-text); }
     .banner.alert.show { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; }
+    .noscript-box { padding:12px 14px; border-radius:10px; font-size:.86rem; font-weight:700; border:2px solid #ef4444; background:#450a0a; color:#fecaca; margin-bottom:12px; }
     .g3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
     .g2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:12px; }
     .pct { font-size:1.5rem; font-weight:800; }
@@ -91,25 +93,30 @@
 </head>
 <body>
 <div class="wrap">
+  <noscript>
+    <div class="noscript-box">JavaScript is OFF in your browser. Turn ON JavaScript in Chrome Settings &gt; Site settings &gt; JavaScript, then reload this page.</div>
+  </noscript>
+  <div id="errBanner" class="banner alert"></div>
+
   <div class="card header">
     <div>
       <h1>IoT Smart Waste Segregation &amp; Monitoring</h1>
       <div class="muted" id="stDisp">Campus Block A - Smart Bin #01</div>
     </div>
     <div class="row">
-      <span class="pill online">&#9679; MQTT Online</span>
+      <span class="pill offline" id="jsBadge">&#9679; JS Stopped</span>
       <span class="pill public" id="rBadge">Public View</span>
-      <button type="button" class="b-theme" id="btnTheme">Theme: Black</button>
-      <button type="button" class="b-green" id="btnSound">Sound: ON</button>
-      <button type="button" class="b-blue" id="btnShare">Share App</button>
-      <button type="button" class="b-amber" id="btnAuth">Admin Login</button>
+      <button type="button" class="b-theme" id="btnTheme" onclick="window.SW && SW.toggleTheme()">Theme: Black</button>
+      <button type="button" class="b-green" id="btnSound" onclick="window.SW && SW.toggleSound()">Sound: ON</button>
+      <button type="button" class="b-blue" id="btnShare" onclick="window.SW && SW.openShare()">Share App</button>
+      <button type="button" class="b-amber" id="btnAuth" onclick="window.SW && SW.toggleAuth()">Admin Login</button>
     </div>
   </div>
 
-  <div id="mBanner" class="banner">Maintenance Mode Active — Turn OFF in Admin Login to unlock Drop buttons.</div>
+  <div id="mBanner" class="banner">Maintenance Mode Active - Turn OFF in Admin Login to unlock Drop buttons.</div>
   <div id="aBanner" class="banner alert">
     <span id="aBannerTxt"></span>
-    <button type="button" class="b-red" id="btnBeep" style="padding:4px 10px;font-size:.76rem">Test Beep</button>
+    <button type="button" class="b-red" id="btnBeep" onclick="window.SW && SW.testBeep()" style="padding:4px 10px;font-size:.76rem">Test Beep</button>
   </div>
 
   <div class="g3">
@@ -133,9 +140,9 @@
   <div class="card">
     <h2>Waste Segregation Simulator <span class="muted">Public Access</span></h2>
     <div class="drops">
-      <button type="button" class="b-blue" id="dropM">Drop Metal</button>
-      <button type="button" class="b-green" id="dropW">Drop Wet</button>
-      <button type="button" class="b-amber" id="dropD">Drop Dry</button>
+      <button type="button" class="b-blue" id="dropM" onclick="window.SW && SW.drop('metal')">Drop Metal</button>
+      <button type="button" class="b-green" id="dropW" onclick="window.SW && SW.drop('wet')">Drop Wet</button>
+      <button type="button" class="b-amber" id="dropD" onclick="window.SW && SW.drop('dry')">Drop Dry</button>
     </div>
     <div class="k-hint">Keys: 1/M Metal &middot; 2/W Wet &middot; 3/D Dry &middot; S Sound &middot; T Theme (White/Black) &middot; B Beep</div>
   </div>
@@ -171,37 +178,37 @@
       <div class="cbox">
         <label>Empty / Reset Bins</label>
         <div class="row">
-          <button type="button" id="empM">Metal</button>
-          <button type="button" id="empW">Wet</button>
-          <button type="button" id="empD">Dry</button>
+          <button type="button" id="empM" onclick="window.SW && SW.emptyBin('metal')">Metal</button>
+          <button type="button" id="empW" onclick="window.SW && SW.emptyBin('wet')">Wet</button>
+          <button type="button" id="empD" onclick="window.SW && SW.emptyBin('dry')">Dry</button>
         </div>
-        <button type="button" class="b-red" id="empAll">Reset All Bins</button>
+        <button type="button" class="b-red" id="empAll" onclick="window.SW && SW.emptyAll()">Reset All Bins</button>
       </div>
       <div class="cbox">
         <label>System Modes</label>
-        <div class="row"><span>Auto-Simulation</span><button type="button" id="togAuto">OFF</button></div>
-        <div class="row"><span>Maintenance Mode</span><button type="button" id="togMaint">OFF</button></div>
+        <div class="row"><span>Auto-Simulation</span><button type="button" id="togAuto" onclick="window.SW && SW.toggleAuto()">OFF</button></div>
+        <div class="row"><span>Maintenance Mode</span><button type="button" id="togMaint" onclick="window.SW && SW.toggleMaint()">OFF</button></div>
       </div>
       <div class="cbox">
         <label>Manual PWM Servo (<span id="slVal">90&deg;</span>)</label>
-        <input type="range" id="sRange" min="0" max="180" value="90" />
+        <input type="range" id="sRange" min="0" max="180" value="90" oninput="window.SW && SW.manualServo(this.value)" />
       </div>
       <div class="cbox">
         <label>Alert Threshold (%)</label>
         <div class="row">
           <input type="number" id="thIn" min="50" max="100" value="85" />
-          <button type="button" class="b-green" id="svTh">Save</button>
+          <button type="button" class="b-green" id="svTh" onclick="window.SW && SW.saveThresh()">Save</button>
         </div>
       </div>
       <div class="cbox">
         <label>Station Name</label>
         <input type="text" id="stIn" />
-        <button type="button" class="b-blue" id="svSt">Update</button>
+        <button type="button" class="b-blue" id="svSt" onclick="window.SW && SW.saveStation()">Update</button>
       </div>
       <div class="cbox">
         <label>Change Admin Password</label>
         <input type="password" id="pwIn" placeholder="New password" />
-        <button type="button" class="b-amber" id="svPw">Update Password</button>
+        <button type="button" class="b-amber" id="svPw" onclick="window.SW && SW.savePass()">Update Password</button>
       </div>
     </div>
   </div>
@@ -209,8 +216,8 @@
   <div class="card">
     <h2>Live MQTT Telemetry Log <span class="muted">smartbin/telemetry</span></h2>
     <div class="row" id="logBtns" style="display:none;margin-bottom:8px;justify-content:flex-start">
-      <button type="button" class="b-green" id="btnCsv">Export CSV</button>
-      <button type="button" class="b-red" id="btnClr">Clear Log</button>
+      <button type="button" class="b-green" id="btnCsv" onclick="window.SW && SW.exportCsv()">Export CSV</button>
+      <button type="button" class="b-red" id="btnClr" onclick="window.SW && SW.clearLogs()">Clear Log</button>
     </div>
     <div class="logs" id="logBox"></div>
   </div>
@@ -222,11 +229,11 @@
     <h3>Admin Login</h3>
     <div class="muted">Default: <strong>admin</strong> / <strong>admin123</strong></div>
     <input type="text" id="uIn" value="admin" placeholder="Username" />
-    <input type="password" id="pIn" placeholder="Password" />
+    <input type="password" id="pIn" placeholder="Password" onkeydown="if(event.key==='Enter' && window.SW) SW.doLogin()" />
     <div id="lErr" style="color:var(--red);font-size:.8rem;display:none">Invalid username or password.</div>
     <div class="row">
-      <button type="button" id="cLogin">Cancel</button>
-      <button type="button" class="b-amber" id="doLogin">Login</button>
+      <button type="button" id="cLogin" onclick="window.SW && SW.closeModals()">Cancel</button>
+      <button type="button" class="b-amber" id="doLogin" onclick="window.SW && SW.doLogin()">Login</button>
     </div>
   </div>
 </div>
@@ -238,8 +245,8 @@
     <div class="qr"><img id="qrImg" width="160" height="160" alt="QR" /></div>
     <input type="text" id="shUrl" readonly />
     <div class="row">
-      <button type="button" id="cShare">Close</button>
-      <button type="button" class="b-blue" id="cpUrl">Copy Link</button>
+      <button type="button" id="cShare" onclick="window.SW && SW.closeModals()">Close</button>
+      <button type="button" class="b-blue" id="cpUrl" onclick="window.SW && SW.copyUrl()">Copy Link</button>
     </div>
   </div>
 </div>
@@ -247,6 +254,14 @@
 <div class="toast" id="toast"></div>
 
 <script>
+window.onerror = function(msg, src, line) {
+  var b = document.getElementById('errBanner');
+  if (b) {
+    b.textContent = 'Script Error (line ' + line + '): ' + msg;
+    b.classList.add('show');
+  }
+};
+
 (function() {
   var KEY = 'smart_waste_v2';
   var def = {
@@ -261,54 +276,55 @@
     logs: []
   };
 
-  function safeCloneDef() {
-    return JSON.parse(JSON.stringify(def));
-  }
+  function $(id) { return document.getElementById(id); }
 
-  function clamp(v, lo, hi, fallback) {
+  function clamp(v, lo, hi, fb) {
     var n = Number(v);
-    if (isNaN(n)) return fallback;
-    return Math.max(lo, Math.min(hi, Math.round(n)));
+    return isNaN(n) ? fb : Math.max(lo, Math.min(hi, Math.round(n)));
   }
 
-  function sanitizeState(raw) {
-    var base = safeCloneDef();
-    if (!raw || typeof raw !== 'object') return base;
-    base.station = (typeof raw.station === 'string' && raw.station.trim()) ? raw.station.trim() : base.station;
-    base.threshold = clamp(raw.threshold, 50, 100, 85);
-    base.maint = Boolean(raw.maint);
-    base.sound = (typeof raw.sound === 'boolean') ? raw.sound : true;
-    base.theme = (raw.theme === 'white' || raw.theme === 'black') ? raw.theme : 'black';
-    base.pass = (typeof raw.pass === 'string' && raw.pass.length >= 1) ? raw.pass : 'admin123';
-    base.servo = clamp(raw.servo, 0, 180, 90);
+  function cloneDef() { return JSON.parse(JSON.stringify(def)); }
+
+  function sanitize(raw) {
+    var s = cloneDef();
+    if (!raw || typeof raw !== 'object') return s;
+    if (typeof raw.station === 'string' && raw.station.trim()) s.station = raw.station.trim();
+    s.threshold = clamp(raw.threshold, 50, 100, 85);
+    s.maint = Boolean(raw.maint);
+    s.sound = (typeof raw.sound === 'boolean') ? raw.sound : true;
+    s.theme = (raw.theme === 'white' || raw.theme === 'black') ? raw.theme : 'black';
+    if (typeof raw.pass === 'string' && raw.pass.length >= 1) s.pass = raw.pass;
+    s.servo = clamp(raw.servo, 0, 180, 90);
     if (raw.bins && typeof raw.bins === 'object') {
       ['metal', 'wet', 'dry'].forEach(function(k) {
         var b = raw.bins[k];
         if (b && typeof b === 'object') {
-          base.bins[k] = {
-            pct: clamp(b.pct, 0, 100, base.bins[k].pct),
+          s.bins[k] = {
+            pct: clamp(b.pct, 0, 100, s.bins[k].pct),
             cnt: Math.max(0, Math.round(Number(b.cnt) || 0))
           };
         }
       });
     }
-    base.logs = Array.isArray(raw.logs) ? raw.logs.slice(0, 40) : [];
-    return base;
+    if (Array.isArray(raw.logs)) s.logs = raw.logs.slice(0, 40);
+    return s;
   }
 
   var state;
   try {
-    var stored = localStorage.getItem(KEY);
-    state = sanitizeState(stored ? JSON.parse(stored) : null);
+    var saved = localStorage.getItem(KEY);
+    state = sanitize(saved ? JSON.parse(saved) : null);
   } catch (e) {
-    state = safeCloneDef();
+    state = cloneDef();
   }
 
   var isAdmin = false, timer = null, audioCtx = null, toastTimer = null;
 
-  function $(id) { return document.getElementById(id); }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
 
-  function escHtml(s) {
+  function esc(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
@@ -319,10 +335,6 @@
     t.classList.add('show');
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function() { t.classList.remove('show'); }, 1800);
-  }
-
-  function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
   }
 
   function applyTheme() {
@@ -336,31 +348,21 @@
     if (btn) btn.textContent = isWhite ? 'Theme: White' : 'Theme: Black';
   }
 
-  function toggleTheme() {
-    state.theme = (state.theme === 'white') ? 'black' : 'white';
-    applyTheme();
-    addLog('SYSTEM', {theme: state.theme});
-    save();
-    showToast(state.theme === 'white' ? 'White background enabled' : 'Black background enabled');
-  }
-
-  function getAudioCtx() {
+  function getAudio() {
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+      if (audioCtx.state === 'suspended' && audioCtx.resume) {
         audioCtx.resume().catch(function() {});
       }
       return audioCtx;
-    } catch (e) {
-      return null;
-    }
+    } catch (e) { return null; }
   }
 
   function playTone(freq, delaySec, durSec, vol) {
     try {
-      var ctx = getAudioCtx();
+      var ctx = getAudio();
       if (!ctx) return;
       var now = ctx.currentTime + delaySec;
       var osc = ctx.createOscillator();
@@ -381,40 +383,4 @@
     if (!state.sound && !force) return;
     if (isFull) {
       for (var i = 0; i < 5; i++) {
-        playTone(i % 2 === 0 ? 1100 : 880, i * 0.20, 0.14, 0.28);
-      }
-    } else {
-      playTone(880, 0.00, 0.16, 0.22);
-      playTone(880, 0.24, 0.16, 0.22);
-      playTone(1046, 0.48, 0.28, 0.25);
-    }
-  }
-
-  function renderLogs() {
-    var box = $('logBox');
-    if (!box) return;
-    box.innerHTML = state.logs.map(function(l) {
-      var t = escHtml(l && l.t ? l.t : '--:--:--');
-      var tag = escHtml(l && l.tag ? l.tag : 'LOG');
-      var body = '';
-      try { body = escHtml(JSON.stringify(l && l.obj ? l.obj : {})); } catch (e) { body = '{}'; }
-      return '<div class="le"><span class="muted">[' + t + ']</span> <strong>' + tag + '</strong><div class="lj">' + body + '</div></div>';
-    }).join('');
-  }
-
-  function addLog(tag, obj) {
-    var t = new Date().toTimeString().slice(0, 8);
-    state.logs.unshift({t: t, tag: tag, obj: obj});
-    if (state.logs.length > 40) state.logs.pop();
-    save();
-    renderLogs();
-  }
-
-  function setServo(ang, lbl) {
-    state.servo = clamp(ang, 0, 180, 90);
-    var needle = $('needle');
-    if (needle) needle.setAttribute('transform', 'rotate(' + (state.servo - 90) + ' 100 100)');
-    var sAng = $('sAng');
-    if (sAng) sAng.textContent = state.servo + '° (' + (lbl || (state.servo === 90 ? 'Neutral' : 'Active')) + ')';
-    var sPwm = $('sPwm');
-    if (sPwm) sPwm.textC
+        playTone(i % 2 === 0 ? 1100 : 880, i * 0.20, 0
