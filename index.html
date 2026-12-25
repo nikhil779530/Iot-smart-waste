@@ -31,6 +31,7 @@
     .banner { display:none; padding:10px 14px; border-radius:10px; font-size:.85rem; font-weight:600; border:1px solid var(--amber); background:rgba(245,158,11,.14); color:#fcd34d; }
     .banner.show { display:block; }
     .banner.alert { border-color:var(--red); background:rgba(239,68,68,.15); color:#fca5a5; }
+    .banner.alert.show { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; }
     .g3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
     .g2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:12px; }
     .pct { font-size:1.5rem; font-weight:800; }
@@ -66,13 +67,17 @@
     <div class="row">
       <span class="pill online">● MQTT Online</span>
       <span class="pill public" id="rBadge">Public View</span>
+      <button class="b-green" id="btnSound">Sound: ON</button>
       <button class="b-blue" id="btnShare">Share App</button>
       <button class="b-amber" id="btnAuth">Admin Login</button>
     </div>
   </div>
 
   <div id="mBanner" class="banner">Maintenance Mode Active — Public disposal is locked by Admin.</div>
-  <div id="aBanner" class="banner alert"></div>
+  <div id="aBanner" class="banner alert">
+    <span id="aBannerTxt"></span>
+    <button class="b-red" id="btnBeep" style="padding:4px 10px;font-size:.76rem">Test Beep</button>
+  </div>
 
   <div class="g3">
     <div class="card">
@@ -204,17 +209,61 @@
 (function() {
   var KEY = 'smart_waste_v2';
   var def = {
-    station: 'Campus Block A - Smart Bin #01', threshold: 85, maint: false, pass: 'admin123', servo: 90,
+    station: 'Campus Block A - Smart Bin #01', threshold: 85, maint: false, sound: true, pass: 'admin123', servo: 90,
     bins: { metal:{pct:24,cnt:3}, wet:{pct:48,cnt:6}, dry:{pct:32,cnt:4} }, logs: []
   };
   var state;
   try { state = JSON.parse(localStorage.getItem(KEY)) || JSON.parse(JSON.stringify(def)); }
   catch(e) { state = JSON.parse(JSON.stringify(def)); }
+  if (typeof state.sound === 'undefined') state.sound = true;
 
-  var isAdmin = false, timer = null;
+  var isAdmin = false, timer = null, audioCtx = null;
   var $ = function(id){ return document.getElementById(id); };
 
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+
+  // Web Audio Alarm Generator (works on Chrome mobile without external audio files)
+  function getAudioCtx(){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return null;
+    if(!audioCtx) audioCtx = new AC();
+    if(audioCtx.state === 'suspended'){
+      try { audioCtx.resume(); } catch(e){}
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, delaySec, durSec, vol){
+    var ctx = getAudioCtx();
+    if(!ctx) return;
+    var now = ctx.currentTime + delaySec;
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(vol || 0.25, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + durSec);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + durSec + 0.02);
+  }
+
+  function playBinAlarm(isFull, force){
+    if(!state.sound && !force) return;
+    if(isFull){
+      // Urgent 5-beep alarm at 100% full
+      for(var i = 0; i < 5; i++){
+        playTone(i % 2 === 0 ? 1100 : 880, i * 0.20, 0.14, 0.28);
+      }
+    } else {
+      // Warning 3-beep alarm at >= alert threshold
+      playTone(880, 0.00, 0.16, 0.22);
+      playTone(880, 0.24, 0.16, 0.22);
+      playTone(1046, 0.48, 0.28, 0.25);
+    }
+  }
 
   function addLog(tag, obj){
     var t = new Date().toTimeString().slice(0,8);
@@ -244,6 +293,8 @@
     $('stDisp').textContent = state.station;
     $('stIn').value = state.station;
     $('thIn').value = state.threshold;
+    $('btnSound').textContent = state.sound ? 'Sound: ON' : 'Sound: OFF';
+    $('btnSound').className = state.sound ? 'b-green' : '';
 
     var map = [['metal','m'],['wet','w'],['dry','d']], alerts = [];
     map.forEach(function(p){
@@ -258,7 +309,9 @@
     });
 
     $('aBanner').classList.toggle('show', alerts.length > 0);
-    if(alerts.length) $('aBanner').textContent = 'High Fill Alert (>=' + state.threshold + '%): ' + alerts.join(', ');
+    if(alerts.length){
+      $('aBannerTxt').textContent = 'High Fill Alert (>=' + state.threshold + '%): ' + alerts.join(', ');
+    }
     $('mBanner').classList.toggle('show', state.maint);
     $('dropM').disabled = $('dropW').disabled = $('dropD').disabled = state.maint;
 
@@ -278,6 +331,7 @@
 
   function drop(type){
     if(state.maint) return;
+    getAudioCtx();
     flash('sIR','DETECTED'); flash('sToF','MEASURING');
     var ang = type==='metal'?20:(type==='wet'?135:170);
     if(type==='metal') flash('sInd','METAL');
@@ -285,7 +339,18 @@
     setServo(ang, type.toUpperCase() + ' Bin');
     state.bins[type].pct = Math.min(100, state.bins[type].pct + Math.floor(Math.random()*8)+7);
     state.bins[type].cnt += 1;
-    addLog('SENSOR', {waste:type.toUpperCase(), servo:ang, fill_pct:state.bins[type].pct});
+    var curPct = state.bins[type].pct;
+    addLog('SENSOR', {waste:type.toUpperCase(), servo:ang, fill_pct:curPct});
+
+    // Trigger full-bin or high-fill sound alert
+    if(curPct >= 100){
+      playBinAlarm(true, false);
+      addLog('ALERT', {bin:type.toUpperCase(), status:'FULL_100_PCT', alarm:state.sound?'PLAYED':'MUTED'});
+    } else if(curPct >= state.threshold){
+      playBinAlarm(false, false);
+      addLog('ALERT', {bin:type.toUpperCase(), status:'HIGH_FILL', pct:curPct, alarm:state.sound?'PLAYED':'MUTED'});
+    }
+
     render();
     setTimeout(function(){ if(!timer) setServo(90,'Neutral'); }, 1300);
   }
@@ -293,6 +358,16 @@
   $('dropM').onclick = function(){ drop('metal'); };
   $('dropW').onclick = function(){ drop('wet'); };
   $('dropD').onclick = function(){ drop('dry'); };
+
+  $('btnSound').onclick = function(){
+    state.sound = !state.sound;
+    if(state.sound) playTone(740, 0, 0.12, 0.18); // Short chirp to confirm audio works
+    render();
+  };
+  $('btnBeep').onclick = function(){
+    var hasFull = state.bins.metal.pct >= 100 || state.bins.wet.pct >= 100 || state.bins.dry.pct >= 100;
+    playBinAlarm(hasFull, true);
+  };
 
   $('btnAuth').onclick = function(){
     if(isAdmin){ isAdmin=false; addLog('AUTH',{event:'logout'}); render(); }
@@ -324,24 +399,10 @@
   $('empAll').onclick = function(){ state.bins={metal:{pct:0,cnt:0},wet:{pct:0,cnt:0},dry:{pct:0,cnt:0}}; addLog('ADMIN',{action:'reset_all'}); render(); };
   $('togMaint').onclick = function(){ state.maint=!state.maint; addLog('ADMIN',{maint:state.maint}); render(); };
   $('togAuto').onclick = function(){
+    getAudioCtx();
     if(timer){ clearInterval(timer); timer=null; }
     else { timer=setInterval(function(){ if(!state.maint) drop(['metal','wet','dry'][Math.floor(Math.random()*3)]); }, 2500); }
     render();
   };
   $('sRange').oninput = function(){ setServo(this.value, 'Manual'); save(); };
-  $('svTh').onclick = function(){ state.threshold = Math.max(50, Math.min(100, Number($('thIn').value)||85)); addLog('ADMIN',{threshold:state.threshold}); render(); };
-  $('svSt').onclick = function(){ if($('stIn').value.trim()){ state.station=$('stIn').value.trim(); addLog('ADMIN',{station:state.station}); render(); } };
-  $('svPw').onclick = function(){ if($('pwIn').value.length>=4){ state.pass=$('pwIn').value; $('pwIn').value=''; save(); alert('Password updated!'); } else alert('Min 4 characters.'); };
-  $('btnClr').onclick = function(){ state.logs=[]; addLog('ADMIN',{action:'logs_cleared'}); };
-  $('btnCsv').onclick = function(){
-    var csv = 'Time,Tag,Payload\n' + state.logs.map(function(l){ return '"'+l.t+'","'+l.tag+'","'+JSON.stringify(l.obj).replace(/"/g,'""')+'"'; }).join('\n');
-    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='mqtt_log.csv'; a.click();
-  };
-
-  if(!state.logs.length) addLog('SYSTEM', {status:'MQTT Online', mode:'Public View'});
-  else $('logBox').innerHTML = state.logs.map(function(l){ return '<div class="le"><span class="muted">['+l.t+']</span> <strong>'+l.tag+'</strong><div class="lj">'+JSON.stringify(l.obj)+'</div></div>'; }).join('');
-  render();
-})();
-</script>
-</body>
-</html>
+  $('svTh').onclick = function(){ state.threshold = Math.max(50, Math.min(100, Number($('thI
