@@ -347,4 +347,28 @@ window.onerror=function(m,u,l){var e=document.getElementById('errB');if(e){e.tex
     emp:function(t){var c=cur();c.bins[t]={pct:0,cnt:0,kg:0};if(t==='wet')c.odor=110;olMsg='EMPTIED '+t.toUpperCase();log('ADMIN',{bin:c.id,empty:t});render();},
     empAll:function(){var c=cur();c.bins={metal:{pct:0,cnt:0,kg:0},wet:{pct:0,cnt:0,kg:0},dry:{pct:0,cnt:0,kg:0}};c.odor=110;c.lid='CLOSED';olMsg='STATION RESET';log('ADMIN',{bin:c.id,reset:'all'});render();},
     maint:function(){st.maint=!st.maint;log('ADMIN',{maint:st.maint});render();},
-    auto:function(){if(tm){clearInterval(tm);tm=null;}else{tm=setInterval(function(){if(!st.maint)SW.aiScan();},2800);}render()
+        auto:function(){if(tm){clearInterval(tm);tm=null;}else{tm=setInterval(function(){if(!st.maint)SW.aiScan();},2800);}render();},
+    servo:function(v){setSrv(v,'Manual');sv();},
+    svTh:function(){st.threshold=cl($('thI').value,50,100,85);log('ADMIN',{threshold:st.threshold});render();toast('Threshold: '+st.threshold+'%');},
+    svSt:function(){var v=$('stI').value.trim();if(v){cur().name=v;log('ADMIN',{station:v});render();toast('Updated');}},
+    svPw:function(){if($('pwI').value.length>=4){st.pass=$('pwI').value;$('pwI').value='';sv();toast('Password updated');}else toast('Min 4 chars');},
+    clr:function(){st.logs=[];log('ADMIN',{logs:'cleared'});},
+    csv:function(){var c='Time,Tag,Payload'+NL+st.logs.map(function(l){return '"'+l.t+'","'+l.tag+'","'+JSON.stringify(l.obj).split('"').join('""')+'"';}).join(NL);var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='smartbin_telemetry.csv';a.click();}
+  };
+  document.addEventListener('keydown',function(e){
+    var tg=(e.target&&e.target.tagName)||'';
+    if(e.key==='Escape'){SW.cls();return;}
+    if(/INPUT|TEXTAREA|SELECT/i.test(tg)||e.ctrlKey||e.metaKey||e.altKey)return;
+    var k=String(e.key||'').toLowerCase();
+    if(k==='1'||k==='m')SW.drop('metal');else if(k==='2'||k==='w')SW.drop('wet');else if(k==='3'||k==='d')SW.drop('dry');
+    else if(k==='v')SW.aiScan();else if(k==='c')SW.compact(true);
+    else if(k==='t')SW.theme();else if(k==='s')SW.sound();else if(k==='b')SW.beep();
+  });
+  if(!st.logs.length)log('SYSTEM',{status:'MQTT Online',fleet:4,version:'PRO'});else drawLogs();
+  if(!st.notifs.length)notify('System Online - Monitoring 4 Campus Smart Bins');else drawNotifs();
+  render();
+})();
+</script>
+</body>
+</html>
+
