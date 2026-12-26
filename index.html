@@ -1,1 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" id="mTh" content="#000000">
+<title>IoT Smart Waste Monitoring Pro</title>
+<style>
+:root{--bg:#000;--cd:#111;--c2:#19191d;--bd:#2c2c34;--tx:#f8fafc;--mu:#a1a1aa;--bb:#1f2937;--lg:#070709;--li:#141418;--in:#09090b;--gn:#10b981;--am:#f59e0b;--rd:#ef4444;--bl:#38bdf8;--pu:#a855f7;--bt:#1f1f25;--btx:#f8fafc;--bbd:#3a3a44;--blb:#0284c7;--blt:#fff;--gnb:rgba(16,185,129,.2);--gnt:#6ee7b7;--amb:rgba(245,158,11,.2);--amt:#fcd34d;--rdb:rgba(239,68,68,.2);--rdt:#fca5a5;--pub:rgba(168,85,247,.2);--put:#d8b4fe}
+body.light{--bg:#fff;--cd:#f8fafc;--c2:#eef2f6;--bd:#cbd5e1;--tx:#0f172a;--mu:#475569;--bb:#e2e8f0;--lg:#f1f5f9;--li:#fff;--in:#fff;--gn:#059669;--am:#d97706;--rd:#dc2626;--bl:#0284c7;--pu:#7e22ce;--bt:#e2e8f0;--btx:#0f172a;--bbd:#94a3b8;--blb:#0284c7;--blt:#fff;--gnb:#dcfce7;--gnt:#065f46;--amb:#fef3c7;--amt:#92400e;--rdb:#fee2e2;--rdt:#991b1b;--pub:#f3e8ff;--put:#6b21a8}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
+body{background:var(--bg);color:var(--tx);padding:12px;line-height:1.4;transition:background .2s,color .2s}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.row-l{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+h1{font-size:1.08rem}h2{font-size:.92rem;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.mu{color:var(--mu);font-size:.78rem}
+.pill{padding:4px 10px;border-radius:99px;font-size:.74rem;font-weight:700;border:1px solid var(--bd);background:var(--c2)}
+.pill.on{color:var(--gn);border-color:var(--gn)}.pill.off{color:var(--rd);border-color:var(--rd)}.pill.pub{color:var(--bl);border-color:var(--bl)}.pill.adm{color:var(--am);border-color:var(--am)}
+button{cursor:pointer;border:1px solid var(--bbd);background:var(--bt);color:var(--btx);padding:7px 11px;border-radius:9px;font-size:.82rem;font-weight:600;touch-action:manipulation;transition:transform .08s}
+button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.45;cursor:not-allowed}
+.b-bl{background:var(--blb);border-color:var(--bl);color:var(--blt)}.b-gn{background:var(--gnb);border-color:var(--gn);color:var(--gnt)}
+.b-am{background:var(--amb);border-color:var(--am);color:var(--amt)}.b-rd{background:var(--rdb);border-color:var(--rd);color:var(--rdt)}
+.b-pu{background:var(--pub);border-color:var(--pu);color:var(--put)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.tab{white-space:nowrap;flex:1;min-width:95px;text-align:center;background:var(--c2);border:1px solid var(--bd);color:var(--mu);padding:8px 10px;border-radius:10px;font-size:.8rem;font-weight:700}
+.tab.act{background:var(--blb);border-color:var(--bl);color:#fff}
+.pane{display:none;flex-direction:column;gap:12px}.pane.act{display:flex}
+.fleet{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
+.fbtn{text-align:left;padding:9px 11px;border-radius:10px;background:var(--c2);border:1px solid var(--bd);color:var(--tx)}
+.fbtn.act{border-color:var(--bl);box-shadow:0 0 0 1px var(--bl)}.fbtn.urg{border-color:var(--rd)}
+.ban{display:none;padding:9px 13px;border-radius:10px;font-size:.83rem;font-weight:600;border:1px solid var(--am);background:var(--amb);color:var(--amt)}
+.ban.show{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.ban.al{border-color:var(--rd);background:var(--rdb);color:var(--rdt)}
+.g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px}
+.pct{font-size:1.45rem;font-weight:800}.big{font-size:1.25rem;font-weight:800}
+.bar{height:10px;background:var(--bb);border-radius:99px;overflow:hidden;margin:7px 0;border:1px solid var(--bd)}
+.fill{height:100%;width:0%;transition:width .35s;border-radius:99px}
+.drops{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.drops button{padding:11px 6px}
+.sen-g{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.sen{background:var(--c2);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;font-size:.78rem}
+.sen.on{border-color:var(--gn);background:var(--gnb);color:var(--gnt)}
+.oled{background:#020b14;border:3px solid #334155;border-radius:10px;padding:11px 13px;font-family:monospace;color:#38bdf8;font-size:.78rem;line-height:1.45;box-shadow:inset 0 0 14px rgba(56,189,248,.18)}
+.oled-top{display:flex;justify-content:space-between;border-bottom:1px dashed #1e3a5f;padding-bottom:4px;margin-bottom:6px;color:#7dd3fc;font-size:.72rem}
+.cbox{background:var(--c2);border:1px solid var(--bd);border-radius:10px;padding:11px;display:flex;flex-direction:column;gap:8px}
+.cbox label{font-size:.72rem;color:var(--mu);font-weight:700;text-transform:uppercase}
+input[type=text],input[type=password],input[type=number],input[type=email]{width:100%;padding:7px 9px;border-radius:8px;border:1px solid var(--bd);background:var(--in);color:var(--tx);font-size:.84rem}
+input[type=range]{width:100%;accent-color:var(--am)}
+.logs{background:var(--lg);border:1px solid var(--bd);border-radius:10px;max-height:210px;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
+.le{background:var(--li);border:1px solid var(--bd);border-radius:8px;padding:6px 9px;font-size:.74rem}
+.lj{font-family:monospace;overflow-x:auto;white-space:pre;margin-top:3px}
+.tbl{width:100%;border-collapse:collapse;font-size:.78rem}
+.tbl th,.tbl td{padding:7px 6px;border-bottom:1px solid var(--bd);text-align:left}
+.tbl th{color:var(--mu);font-size:.72rem;text-transform:uppercase}
+.map-box{background:var(--c2);border:1px solid var(--bd);border-radius:10px;padding:8px;text-align:center}
+.mbg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.74);z-index:99;align-items:center;justify-content:center;padding:14px}.mbg.open{display:flex}
+.mod{background:var(--cd);border:1px solid var(--bd);border-radius:14px;width:100%;max-width:350px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.qr{background:#fff;padding:10px;border-radius:10px;border:1px solid #cbd5e1;width:fit-content;margin:0 auto}
+.toast{display:none;position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 16px;border-radius:99px;font-size:.79rem;font-weight:700;z-index:120}.toast.show{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="errB" class="ban al"></div>
+  <div class="card row">
+    <div><h1>IoT Smart Waste Segregation &amp; Monitoring</h1><div class="mu" id="stD">Block A - Smart Bin #01</div></div>
+    <div class="row-l">
+      <span class="pill off" id="jsB">Pro Waiting</span>
+      <span class="pill pub" id="rB">Public</span>
+      <button type="button" id="bTh" onclick="SW.theme()">Theme: Black</button>
+      <button type="button" class="b-gn" id="bSn" onclick="SW.sound()">Sound: ON</button>
+      <button type="button" class="b-bl" onclick="SW.share()">Share</button>
+      <button type="button" class="b-am" id="bAu" onclick="SW.auth()">Admin</button>
+    </div>
+  </div>
+  <div class="fleet" id="fleetBar"></div>
+  <div id="mBan" class="ban"><span>Maintenance Mode Active - Turn OFF in Admin to unlock drops.</span></div>
+  <div id="aBan" class="ban al"><span id="aTxt"></span><button type="button" class="b-rd" onclick="SW.beep()" style="padding:4px 9px;font-size:.74rem">Test Beep</button></div>
+  <div id="oBan" class="ban al"><span id="oTxt"></span><button type="button" class="b-gn" onclick="SW.sanitize()" style="padding:4px 9px;font-size:.74rem">Sanitize Now</button></div>
+  <div class="tabs">
+    <button type="button" class="tab act" id="tab-mon" onclick="SW.tab('mon')">Monitor</button>
+    <button type="button" class="tab" id="tab-hw" onclick="SW.tab('hw')">Hardware &amp; AI</button>
+    <button type="button" class="tab" id="tab-ana" onclick="SW.tab('ana')">Analytics &amp; Route</button>
+    <button type="button" class="tab" id="tab-eco" onclick="SW.tab('eco')">Eco &amp; Alerts</button>
+    <button type="button" class="tab" id="tab-adm" onclick="SW.tab('adm')">Admin &amp; Logs</button>
+  </div>
+  <div class="pane act" id="pane-mon">
+    <div class="g3">
+      <div class="card"><div class="row"><strong>Metal Bin</strong><span class="pct" id="mP">0%</span></div><div class="bar"><div class="fill" id="mB"></div></div><div class="row mu"><span id="mD">ToF: 40 cm</span><span id="mW">0.00 kg</span></div><div class="row mu"><span id="mC">Items: 0</span><span id="mE">ETA: --</span></div></div>
+      <div class="card"><div class="row"><strong>Wet Bin</strong><span class="pct" id="wP">0%</span></div><div class="bar"><div class="fill" id="wB"></div></div><div class="row mu"><span id="wD">ToF: 40 cm</span><span id="wW">0.00 kg</span></div><div class="row mu"><span id="wC">Items: 0</span><span id="wE">ETA: --</span></div></div>
+      <div class="card"><div class="row"><strong>Dry Bin</strong><span class="pct" id="dP">0%</span></div><div class="bar"><div class="fill" id="dB"></div></div><div class="row mu"><span id="dD">ToF: 40 cm</span><span id="dW">0.00 kg</span></div><div class="row mu"><span id="dC">Items: 0</span><span id="dE">ETA: --</span></div></div>
+    </div>
+    <div class="card">
+      <h2>Waste Segregation Simulator <span class="mu" id="activeUserLbl">User: Nikhil</span></h2>
+      <div class="drops">
+        <button type="button" class="b-bl" id="dM" onclick="SW.drop('metal')">Drop Metal</button>
+        <button type="button" class="b-gn" id="dW" onclick="SW.drop('wet')">Drop Wet</button>
+        <button type="button" class="b-am" id="dD" onclick="SW.drop('dry')">Drop Dry</button>
+        <button type="button" class="b-pu" id="dAI" onclick="SW.aiScan()">AI Vision Scan</button>
+        <button type="button" id="dCmp" onclick="SW.compact(true)">Compact Dry</button>
+        <button type="button" id="dLid" onclick="SW.waveLid()">Touchless Lid</button>
+      </div>
+      <div class="mu" style="text-align:center;margin-top:8px">Keys: 1/M Metal &middot; 2/W Wet &middot; 3/D Dry &middot; V AI Scan &middot; C Compact &middot; T Theme &middot; S Sound</div>
+    </div>
+    <div class="g2">
+      <div class="card">
+        <h2>0.96&quot; On-Bin OLED Display <span class="mu">I2C Live</span></h2>
+        <div class="oled">
+          <div class="oled-top"><span id="olSt">BIN #01</span><span id="olBat">BAT 88%</span></div>
+          <div id="olL1">STATUS: READY</div>
+          <div id="olL2">M:24% W:48% D:32%</div>
+          <div id="olL3">ODOR:145PPM LID:CLOSED</div>
+        </div>
+        <div class="sen-g" style="margin-top:10px">
+          <div class="sen" id="sIR"><span>IR Entry</span><strong>IDLE</strong></div>
+          <div class="sen" id="sIn"><span>Inductive</span><strong>IDLE</strong></div>
+          <div class="sen" id="sMo"><span>Moisture</span><strong>IDLE</strong></div>
+          <div class="sen" id="sTo"><span>Ultrasonic</span><strong>OK</strong></div>
+        </div>
+      </div>
+      <div class="card" style="text-align:center">
+        <h2>PWM Servo Actuator <span class="mu">50 Hz</span></h2>
+        <svg width="190" height="100" viewBox="0 0 200 110">
+          <path id="gTr" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#2e2e2e" stroke-width="14" stroke-linecap="round"/>
+          <g id="ndl" transform="rotate(0 100 100)"><line x1="100" y1="100" x2="100" y2="30" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="100" r="8" fill="#f59e0b"/></g>
+        </svg>
+        <div id="sAn" style="font-weight:700;color:var(--bl)">90&deg; (Neutral)</div>
+        <div id="sPw" class="mu">Pulse Width: 1.50 ms</div>
+        <div class="row" style="margin-top:10px;justify-content:center">
+          <span class="pill" id="lidPill">Lid: CLOSED</span>
+          <span class="pill" id="odorPill">Odor: 145 PPM</span>
+          <span class="pill" id="batPill">Solar: 88%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane" id="pane-hw">
+    <div class="g2">
+      <div class="card"><h2>ESP32-CAM AI Vision (TinyML) <span class="mu">Edge Impulse</span></h2><div class="cbox"><div class="row"><span>Detected Object</span><strong id="aiObj">Waiting for scan...</strong></div><div class="row"><span>Predicted Class</span><span class="pill pub" id="aiCls">IDLE</span></div><div class="row"><span>Confidence / Latency</span><strong id="aiConf">--</strong></div><button type="button" class="b-pu" onclick="SW.aiScan()">Capture &amp; Auto-Sort Item</button></div></div>
+      <div class="card"><h2>MQ-135 Odor &amp; Gas Monitor <span class="mu">Wet Bin Air</span></h2><div class="cbox"><div class="row"><span>Gas Level</span><span class="big" id="odVal">145 PPM</span></div><div class="bar"><div class="fill" id="odBar"></div></div><div class="row mu"><span id="odSt">Status: Fresh</span><span>Alert &gt;= 400 PPM</span></div><div class="row"><button type="button" class="b-gn" onclick="SW.sanitize()">Vent / Sanitize</button><button type="button" class="b-am" onclick="SW.simOdor()">Simulate Spike</button></div></div></div>
+      <div class="card"><h2>HX711 Load Cell &amp; Compactor <span class="mu">Weight &amp; Press</span></h2><div class="cbox"><div class="row"><span>Total Station Weight</span><span class="big" id="wtTot">0.00 kg</span></div><div class="row mu"><span id="wtBrk">M:0 | W:0 | D:0 kg</span><span id="cmpCnt">Cycles: 0</span></div><div class="row"><span>Auto-Compact Dry (&gt;=75%)</span><button type="button" id="bAutoCmp" onclick="SW.togAutoCmp()">ON</button></div><button type="button" class="b-bl" onclick="SW.compact(true)">Run Dry Compactor Now (-35%)</button></div></div>
+      <div class="card"><h2>Solar Power &amp; Touchless Lid <span class="mu">18650 + 5V Panel</span></h2><div class="cbox"><div class="row"><span>Battery Level</span><span class="big" id="solPct">88%</span></div><div class="bar"><div class="fill" id="solBar"></div></div><div class="row mu"><span id="solInfo">4.06 V | Solar +3.2 W</span><span id="lidInfo">Lid: CLOSED</span></div><div class="row"><button type="button" id="bSun" onclick="SW.togSun()">Mode: Sunny</button><button type="button" class="b-gn" onclick="SW.waveLid()">Test Hand Wave</button></div></div></div>
+    </div>
+  </div>
+  <div class="pane" id="pane-ana">
+    <div class="g4">
+      <div class="card"><div class="mu">Total Items Sorted</div><div class="big" id="kItems">0</div></div>
+      <div class="card"><div class="mu">Recycling Rate</div><div class="big" id="kRec" style="color:var(--gn)">0%</div></div>
+      <div class="card"><div class="mu">CO2 Saved (Est.)</div><div class="big" id="kCo2" style="color:var(--bl)">0.0 kg</div></div>
+      <div class="card"><div class="mu">Weight Diverted</div><div class="big" id="kKg" style="color:var(--am)">0.0 kg</div></div>
+    </div>
+    <div class="g2">
+      <div class="card"><h2>Waste Ratio &amp; Impact Chart <span class="mu">Campus Total</span></h2><div class="row" style="justify-content:center;gap:18px"><svg width="150" height="150" viewBox="0 0 120 120" id="pieSvg"></svg><div style="display:flex;flex-direction:column;gap:8px;font-size:.82rem"><div><span style="color:#38bdf8">&#9632;</span> Metal: <strong id="anM">0%</strong></div><div><span style="color:#10b981">&#9632;</span> Wet: <strong id="anW">0%</strong></div><div><span style="color:#f59e0b">&#9632;</span> Dry: <strong id="anD">0%</strong></div></div></div></div>
+      <div class="card"><h2>GPS Optimal Pickup Route <span class="mu">Bins &gt;= 80%</span></h2><div class="map-box"><svg width="100%" height="150" viewBox="0 0 320 150" id="routeSvg"></svg></div><div class="mu" id="routeTxt" style="margin-top:8px">All bins under 80% - No truck dispatch needed.</div></div>
+    </div>
+    <div class="card"><h2>Fleet Fill-Rate &amp; ETA Forecast <span class="mu">Smart Priority</span></h2><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Station</th><th>Max Fill</th><th>Odor</th><th>Weight</th><th>ETA to 85%</th><th>Pickup</th></tr></thead><tbody id="fcTbl"></tbody></table></div></div>
+  </div>
+  <div class="pane" id="pane-eco">
+    <div class="g2">
+      <div class="card"><h2>Eco-Points &amp; Gamification <span class="mu">Smart Campus</span></h2><div class="cbox" style="margin-bottom:10px"><label>Contributor Name / USN</label><div class="row"><input type="text" id="usrIn" value="Nikhil" style="flex:1"><button type="button" class="b-gn" onclick="SW.setUser()">Set User</button></div><div class="row mu"><span id="usrBadge">Rank: Eco Starter</span><span>+15 Metal &middot; +10 Dry &middot; +5 Wet</span></div></div><table class="tbl"><thead><tr><th>#</th><th>Student</th><th>Drops</th><th>Points</th></tr></thead><tbody id="lbTbl"></tbody></table></div>
+      <div class="card">
+        <h2>Pickup Notification Center <span class="mu">Real Email + Dispatch</span></h2>
+        <div class="cbox" style="margin-bottom:10px">
+          <label>Alert Receiver Email (Free via FormSubmit)</label>
+          <div class="row">
+            <input type="email" id="emIn" placeholder="yourname@gmail.com" style="flex:1">
+            <button type="button" class="b-gn" onclick="SW.svEm()">Save Email</button>
+          </div>
+          <div class="mu" id="emSt">Enter your email, tap Save, then tap Send Test to activate once.</div>
+        </div>
+        <div class="row-l" style="margin-bottom:10px">
+          <button type="button" id="chTg" onclick="SW.togCh('tg')">Telegram: ON</button>
+          <button type="button" id="chWa" onclick="SW.togCh('wa')">WhatsApp: ON</button>
+          <button type="button" id="chEm" onclick="SW.togCh('em')">Email: ON</button>
+          <button type="button" class="b-bl" onclick="SW.testNotif()">Send Test Email</button>
+        </div>
+        <div class="logs" id="notBox"></div>
+      </div>
+    </div>
+  </div>
+  <div class="pane" id="pane-adm">
+    <div class="card" style="border-color:var(--am)">
+      <h2>Admin Control Panel <span class="mu" id="aLk">Locked</span></h2>
+      <div id="aLo" class="mu" style="text-align:center;padding:14px;border:1px dashed var(--bd);border-radius:10px">Only Admin can reset bins or edit settings. Tap <strong>Admin</strong> above (default: admin / admin123).</div>
+      <div id="aPn" class="g3" style="display:none">
+        <div class="cbox"><label>Empty Active Station</label><div class="row"><button type="button" onclick="SW.emp('metal')">Metal</button><button type="button" onclick="SW.emp('wet')">Wet</button><button type="button" onclick="SW.emp('dry')">Dry</button></div><button type="button" class="b-rd" onclick="SW.empAll()">Reset Station</button></div>
+        <div class="cbox"><label>System Modes</label><div class="row"><span>Auto-Simulation</span><button type="button" id="tAu" onclick="SW.auto()">OFF</button></div><div class="row"><span>Maintenance</span><button type="button" id="tMa" onclick="SW.maint()">OFF</button></div></div>
+        <div class="cbox"><label>Manual Servo (<span id="slV">90&deg;</span>)</label><input type="range" id="sRg" min="0" max="180" value="90" oninput="SW.servo(this.value)"></div>
+        <div class="cbox"><label>Alert Threshold (%)</label><div class="row"><input type="number" id="thI" min="50" max="100" value="85"><button type="button" class="b-gn" onclick="SW.svTh()">Save</button></div></div>
+        <div class="cbox"><label>Station Name</label><input type="text" id="stI"><button type="button" class="b-bl" onclick="SW.svSt()">Update</button></div>
+        <div class="cbox"><label>Admin Password</label><input type="password" id="pwI" placeholder="New password"><button type="button" class="b-am" onclick="SW.svPw()">Update</button></div>
+      </div>
+    </div>
+    <div class="card"><h2>Live MQTT Telemetry Log <span class="mu">smartbin/telemetry</span></h2><div class="row-l" id="lBt" style="display:none;margin-bottom:8px"><button type="button" class="b-gn" onclick="SW.csv()">Export CSV</button><button type="button" class="b-rd" onclick="SW.clr()">Clear Log</button></div><div class="logs" id="lBx"></div></div>
+  </div>
+</div>
+<div class="mbg" id="mLo"><div class="mod"><h3>Admin Login</h3><div class="mu">Default: <strong>admin</strong> / <strong>admin123</strong></div><input type="text" id="uI" value="admin" placeholder="Username"><input type="password" id="pI" placeholder="Password" onkeydown="if(event.key==='Enter')SW.login()"><div id="lEr" style="color:var(--rd);font-size:.8rem;display:none">Invalid username or password.</div><div class="row"><button type="button" onclick="SW.cls()">Cancel</button><button type="button" class="b-am" onclick="SW.login()">Login</button></div></div></div>
+<div class="mbg" id="mSh"><div class="mod"><h3>Share Live Dashboard</h3><div class="qr"><img id="qrI" width="160" height="160" alt="QR"></div><input type="text" id="shU" readonly><div class="row"><button type="button" onclick="SW.cls()">Close</button><button type="button" class="b-bl" onclick="SW.cp()">Copy Link</button></div></div></div>
+<div class="toast" id="tst"></div>
+<script>
+window.onerror=function(m,u,l){var e=document.getElementById('errB');if(e){e.textContent='JS Error L'+l+': '+m;e.classList.add('show');}};
+</script>
+<script>
+(function(){
+  var K='smart_waste_pro_v1',NL=String.fromCharCode(10),DEG=String.fromCharCode(176),DOT=String.fromCharCode(9679);
+  var AI_ITEMS=[{n:'Aluminum Soda Can',t:'metal'},{n:'Steel Tin',t:'metal'},{n:'Metal Cap',t:'metal'},{n:'Food Scraps',t:'wet'},{n:'Banana Peel',t:'wet'},{n:'Wet Tea Bag',t:'wet'},{n:'PET Bottle',t:'dry'},{n:'Cardboard Cup',t:'dry'},{n:'Notebook Paper',t:'dry'}];
+  function mkBin(id,name,x,y,mp,wp,dp,od,bat){return{id:id,name:name,x:x,y:y,odor:od,bat:bat,sun:true,lid:'CLOSED',servo:90,compacts:0,bins:{metal:{pct:mp,cnt:Math.round(mp/8),kg:+(mp*0.03).toFixed(2)},wet:{pct:wp,cnt:Math.round(wp/8),kg:+(wp*0.028).toFixed(2)},dry:{pct:dp,cnt:Math.round(dp/8),kg:+(dp*0.012).toFixed(2)}}};}
+  var DEF={cur:0,threshold:85,maint:false,sound:true,theme:'black',pass:'admin123',autoCmp:true,user:'Nikhil',email:'',ch:{tg:true,wa:true,em:true},fleet:[mkBin('B1','Block A #01',85,42,24,48,32,145,88),mkBin('B2','Canteen #02',225,38,40,86,55,360,76),mkBin('B3','Library #03',130,112,18,22,82,110,94),mkBin('B4','Hostel #04',265,110,64,70,44,240,68)],lb:[{u:'Nikhil',d:14,p:165},{u:'Laxmiputra',d:12,p:140},{u:'Aarav',d:8,p:90}],notifs:[],logs:[]};
+  function $(i){return document.getElementById(i);}
+  function cl(v,a,b,f){var n=Number(v);return isNaN(n)?f:Math.max(a,Math.min(b,Math.round(n)));}
+  function load(){
+    var s=JSON.parse(JSON.stringify(DEF));
+    try{
+      var r=JSON.parse(localStorage.getItem(K)||'null');
+      if(r&&typeof r==='object'&&Array.isArray(r.fleet)&&r.fleet.length===4){
+        s=r;if(typeof s.cur!=='number'||s.cur<0||s.cur>3)s.cur=0;if(!s.ch)s.ch={tg:true,wa:true,em:true};
+        if(!Array.isArray(s.lb))s.lb=DEF.lb.slice();if(!Array.isArray(s.notifs))s.notifs=[];if(!Array.isArray(s.logs))s.logs=[];
+        if(typeof s.autoCmp!=='boolean')s.autoCmp=true;if(!s.user)s.user='Nikhil';if(typeof s.email!=='string')s.email='';
+      }
+    }catch(e){}
+    return s;
+  }
+  var st=load(),adm=false,tm=null,ac=null,tt=null,olMsg='STATUS: READY',lidTm=null,lastEm=0;
+  function cur(){return st.fleet[st.cur];}
+  function sv(){try{localStorage.setItem(K,JSON.stringify(st));}catch(e){}}
+  function toast(m){var t=$('tst');if(!t)return;t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){t.classList.remove('show');},2200);}
+  function tone(f,d,du,v){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!ac)ac=new C();if(ac.state==='suspended'&&ac.resume)ac.resume().catch(function(){});var now=ac.currentTime+d,o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.setValueAtTime(f,now);g.gain.setValueAtTime(0.001,now);g.gain.exponentialRampToValueAtTime(v||0.24,now+0.015);g.gain.exponentialRampToValueAtTime(0.001,now+du);o.connect(g);g.connect(ac.destination);o.start(now);o.stop(now+du+0.02);}catch(e){}}
+  function alarm(full,force){if(!st.sound&&!force)return;if(full){for(var i=0;i<5;i++)tone(i%2?880:1100,i*0.2,0.14,0.28);}else{tone(880,0,0.16,0.22);tone(880,0.24,0.16,0.22);tone(1046,0.48,0.28,0.25);}}
+  function nowStr(){return new Date().toTimeString().slice(0,8);}
+  function log(tag,obj){st.logs.unshift({t:nowStr(),tag:tag,obj:obj});if(st.logs.length>40)st.logs.pop();sv();drawLogs();}
+  function sendEmail(msg,force){
+    if(!st.email||st.email.indexOf('@')<1){if(force)toast('Enter & save your email first!');return;}
+    if(!st.ch.em&&!force)return;
+    var now=Date.now();if(!force&&now-lastEm<15000)return;
+    lastEm=now;
+    var c=cur(),stEl=$('emSt');
+    if(stEl)stEl.textContent='Sending email to '+st.email+'...';
+    fetch('https://formsubmit.co/ajax/'+encodeURIComponent(st.email),{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Accept':'application/json'},
+      body:JSON.stringify({
+        _subject:'Smart Waste Alert - '+c.name,
+        _template:'table',
+        _captcha:'false',
+        station:c.name,
+        alert:msg,
+        metal_bin:c.bins.metal.pct+'% ('+c.bins.metal.kg+' kg)',
+        wet_bin:c.bins.wet.pct+'% ('+c.bins.wet.kg+' kg)',
+        dry_bin:c.bins.dry.pct+'% ('+c.bins.dry.kg+' kg)',
+        odor_level:c.odor+' PPM',
+        time:nowStr()
+      })
+    }).then(function(r){return r.json();}).then(function(d){
+      var ok=(d&&(d.success==='true'||d.success===true));
+      var info=(d&&d.message)?d.message:(ok?'Email delivered!':'Check inbox to activate FormSubmit.');
+      if(stEl)stEl.textContent=(ok?'Sent ('+nowStr()+'): ':'Notice: ')+info;
+      if(force)toast(ok?'Email sent! Check inbox.':info);
+      log('EMAIL',{to:st.email,ok:ok,info:info});
+    }).catch(function(err){
+      if(stEl)stEl.textContent='Email error: '+err.message;
+      if(force)toast('Email failed - open via GitHub Pages HTTPS');
+    });
+  }
+  function notify(msg,realMail){
+    var ch=[];if(st.ch.tg)ch.push('Telegram');if(st.ch.wa)ch.push('WhatsApp');if(st.ch.em)ch.push('Email');if(!ch.length)ch.push('Dashboard');
+    st.notifs.unshift({t:nowStr(),ch:ch.join('+'),msg:msg});if(st.notifs.length>25)st.notifs.pop();sv();drawNotifs();
+    if(realMail)sendEmail(msg,false);
+  }
+  function drawLogs(){var bx=$('lBx');if(!bx)return;bx.textContent='';st.logs.forEach(function(l){var d=document.createElement('div');d.className='le';var sp=document.createElement('span');sp.className='mu';sp.textContent='['+(l.t||'--')+'] ';var b=document.createElement('strong');b.textContent=l.tag||'LOG';var j=document.createElement('div');j.className='lj';j.textContent=JSON.stringify(l.obj||{});d.appendChild(sp);d.appendChild(b);d.appendChild(j);bx.appendChild(d);});}
+  function drawNotifs(){var bx=$('notBox');if(!bx)return;bx.textContent='';if(!st.notifs.length){bx.innerHTML='<div class="mu" style="padding:8px">No alerts dispatched yet.</div>';return;}st.notifs.forEach(function(n){var d=document.createElement('div');d.className='le';var sp=document.createElement('span');sp.className='mu';sp.textContent='['+n.t+'] ';var b=document.createElement('strong');b.textContent=n.ch+': ';var tx=document.createElement('span');tx.textContent=n.msg;d.appendChild(sp);d.appendChild(b);d.appendChild(tx);bx.appendChild(d);});}
+  function setSrv(a,lbl){var c=cur();c.servo=cl(a,0,180,90);$('ndl').setAttribute('transform','rotate('+(c.servo-90)+' 100 100)');$('sAn').textContent=c.servo+DEG+' ('+(lbl||(c.servo===90?'Neutral':'Active'))+')';$('sPw').textContent='Pulse Width: '+(1+c.servo/180).toFixed(2)+' ms';$('sRg').value=c.servo;$('slV').textContent=c.servo+DEG;}
+  function fl(id,txt){var el=$(id);if(!el)return;el.classList.add('on');el.querySelector('strong').textContent=txt;setTimeout(function(){el.classList.remove('on');el.querySelector('strong').textContent=(id==='sTo'?'OK':'IDLE');},1100);}
+  function etaStr(pct,cnt){if(pct>=st.threshold)return 'URGENT';var rate=Math.max(6,Math.min(28,8+cnt*0.7)),mins=Math.round(((st.threshold-pct)/rate)*60),h=Math.floor(mins/60),m=mins%60;return h>0?('~'+h+'h '+m+'m'):('~'+m+'m');}
+  function drawFleet(){var fb=$('fleetBar');fb.textContent='';st.fleet.forEach(function(f,idx){var mx=Math.max(f.bins.metal.pct,f.bins.wet.pct,f.bins.dry.pct),b=document.createElement('button');b.type='button';b.className='fbtn'+(idx===st.cur?' act':'')+(mx>=st.threshold?' urg':'');b.onclick=function(){SW.pick(idx);};b.innerHTML='<div style="font-size:.82rem;font-weight:700">'+f.name+'</div><div class="mu">Max: '+mx+'% &middot; '+f.odor+' PPM</div>';fb.appendChild(b);});}
+  function drawAnalytics(){
+    var tm=0,tw=0,td=0,mkg=0,wkg=0,dkg=0;
+    st.fleet.forEach(function(f){tm+=f.bins.metal.cnt;tw+=f.bins.wet.cnt;td+=f.bins.dry.cnt;mkg+=f.bins.metal.kg;wkg+=f.bins.wet.kg;dkg+=f.bins.dry.kg;});
+    var tot=Math.max(1,tm+tw+td),pm=Math.round(tm*100/tot),pw=Math.round(tw*100/tot),pd=Math.max(0,100-pm-pw),rec=Math.round((tm+td)*100/tot);
+    $('kItems').textContent=tm+tw+td;$('kRec').textContent=rec+'%';$('kCo2').textContent=(tm*0.25+td*0.12).toFixed(1)+' kg';$('kKg').textContent=(mkg+wkg+dkg).toFixed(1)+' kg';
+    $('anM').textContent=pm+'% ('+tm+')';$('anW').textContent=pw+'% ('+tw+')';$('anD').textContent=pd+'% ('+td+')';
+    var C=2*Math.PI*42,sm=C*(pm/100),sw=C*(pw/100),sd=C*(pd/100);
+    $('pieSvg').innerHTML='<circle cx="60" cy="60" r="42" fill="none" stroke="var(--bb)" stroke-width="18"/><circle cx="60" cy="60" r="42" fill="none" stroke="#38bdf8" stroke-width="18" stroke-dasharray="'+sm+' '+C+'" transform="rotate(-90 60 60)"/><circle cx="60" cy="60" r="42" fill="none" stroke="#10b981" stroke-width="18" stroke-dasharray="'+sw+' '+C+'" stroke-dashoffset="'+(-sm)+'" transform="rotate(-90 60 60)"/><circle cx="60" cy="60" r="42" fill="none" stroke="#f59e0b" stroke-width="18" stroke-dasharray="'+sd+' '+C+'" stroke-dashoffset="'+(-(sm+sw))+'" transform="rotate(-90 60 60)"/><text x="60" y="64" text-anchor="middle" fill="var(--tx)" font-size="14" font-weight="800">'+rec+'%</text>';
+  }
+  function drawRouteAndForecast(){
+    var dep={x:28,y:76},urg=[],tb=$('fcTbl');tb.textContent='';
+    st.fleet.forEach(function(f){
+      var mx=Math.max(f.bins.metal.pct,f.bins.wet.pct,f.bins.dry.pct),cnt=f.bins.metal.cnt+f.bins.wet.cnt+f.bins.dry.cnt,wt=(f.bins.metal.kg+f.bins.wet.kg+f.bins.dry.kg).toFixed(2),need=(mx>=80||f.odor>=400);
+      if(need)urg.push(f);
+      var tr=document.createElement('tr');
+      tr.innerHTML='<td><strong>'+f.name+'</strong></td><td>'+mx+'%</td><td>'+f.odor+' PPM</td><td>'+wt+' kg</td><td>'+etaStr(mx,cnt)+'</td><td style="color:'+(need?'var(--rd)':'var(--gn)')+';font-weight:700">'+(need?'DISPATCH':'OK')+'</td>';
+      tb.appendChild(tr);
+    });
+    var rem=urg.slice(),ord=[],px=dep.x,py=dep.y,dist=0;
+    while(rem.length){
+      var bi=0,bd=1e9;
+      for(var i=0;i<rem.length;i++){var d=Math.hypot(rem[i].x-px,rem[i].y-py);if(d<bd){bd=d;bi=i;}}
+      var nx=rem.splice(bi,1)[0];dist+=bd;ord.push(nx);px=nx.x;py=nx.y;
+    }
+    if(ord.length)dist+=Math.hypot(dep.x-px,dep.y-py);
+    var pts=[dep.x+','+dep.y];ord.forEach(function(o){pts.push(o.x+','+o.y);});if(ord.length)pts.push(dep.x+','+dep.y);
+    var svg='<rect x="4" y="4" width="312" height="142" rx="8" fill="none" stroke="var(--bd)" stroke-dasharray="4 4"/>';
+    if(ord.length)svg+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6 4"/>';
+    svg+='<circle cx="'+dep.x+'" cy="'+dep.y+'" r="7" fill="#a855f7"/><text x="'+dep.x+'" y="'+(dep.y+18)+'" text-anchor="middle" fill="var(--mu)" font-size="9">DEPOT</text>';
+    st.fleet.forEach(function(f){var mx=Math.max(f.bins.metal.pct,f.bins.wet.pct,f.bins.dry.pct),col=(mx>=80||f.odor>=400)?'#ef4444':'#10b981';svg+='<circle cx="'+f.x+'" cy="'+f.y+'" r="7" fill="'+col+'"/><text x="'+f.x+'" y="'+(f.y-11)+'" text-anchor="middle" fill="var(--tx)" font-size="9" font-weight="700">'+f.id+' ('+mx+'%)</text>';});
+    $('routeSvg').innerHTML=svg;
+    $('routeTxt').textContent=ord.length?('Optimal Route: Depot -> '+ord.map(function(o){return o.name;}).join(' -> ')+' -> Depot ('+(dist*0.008).toFixed(2)+' km, ~'+Math.round((1-(ord.length/st.fleet.length))*45+12)+'% fuel saved)'):'All 4 campus bins below 80% - No truck dispatch needed.';
+  }
+  function drawLeaderboard(){
+    st.lb.sort(function(a,b){return b.p-a.p;});
+    var tb=$('lbTbl');tb.textContent='';
+    var me=st.lb.filter(function(x){return x.u.toLowerCase()===st.user.toLowerCase();})[0],pts=me?me.p:0;
+    $('usrBadge').textContent='Rank: '+(pts>=200?'Zero-Waste Hero':(pts>=100?'Green Champion':'Eco Starter'))+' ('+pts+' pts)';
+    $('activeUserLbl').textContent='User: '+st.user+' ('+pts+' pts)';
+    st.lb.slice(0,6).forEach(function(row,i){var tr=document.createElement('tr');tr.innerHTML='<td>'+(i+1)+'</td><td><strong>'+row.u+'</strong></td><td>'+row.d+'</td><td style="color:var(--gn);font-weight:700">'+row.p+'</td>';tb.appendChild(tr);});
+  }
+  function render(){
+    var c=cur(),w=(st.theme==='white');
+    document.body.classList.toggle('light',w);
+    $('mTh').setAttribute('content',w?'#ffffff':'#000000');$('gTr').setAttribute('stroke',w?'#cbd5e1':'#2e2e2e');
+    $('bTh').textContent=w?'Theme: White':'Theme: Black';$('jsB').textContent=DOT+' MQTT Online';$('jsB').className='pill on';
+    $('stD').textContent=c.name+' (Fleet '+(st.cur+1)+'/4)';$('stI').value=c.name;$('thI').value=st.threshold;
+    if(document.activeElement!==$('emIn'))$('emIn').value=st.email||'';
+    $('bSn').textContent=st.sound?'Sound: ON':'Sound: OFF';$('bSn').className=st.sound?'b-gn':'';
+    var al=[],fullAny=false;
+    [['metal','m'],['wet','w'],['dry','d']].forEach(function(p){
+      var b=c.bins[p[0]],k=p[1];
+      $(k+'P').textContent=b.pct+'%';$(k+'D').textContent='ToF: '+Math.max(4,Math.round(40-b.pct*0.36))+' cm';
+      $(k+'W').textContent=b.kg.toFixed(2)+' kg';$(k+'C').textContent='Items: '+b.cnt;$(k+'E').textContent='ETA: '+etaStr(b.pct,b.cnt);
+      $(k+'B').style.width=b.pct+'%';$(k+'B').style.background=b.pct>=st.threshold?'var(--rd)':(b.pct>=60?'var(--am)':'var(--gn)');
+      if(b.pct>=st.threshold)al.push(p[0].toUpperCase()+' ('+b.pct+'%)');if(b.pct>=100)fullAny=true;
+    });
+    if(st.maint||fullAny)c.lid='LOCKED';else if(c.lid==='LOCKED')c.lid='CLOSED';
+    $('aBan').classList.toggle('show',al.length>0);if(al.length)$('aTxt').textContent='High Fill ('+c.name+'): '+al.join(', ');
+    $('oBan').classList.toggle('show',c.odor>=400);if(c.odor>=400)$('oTxt').textContent='MQ-135 Odor Alert ('+c.name+'): '+c.odor+' PPM - Sanitize Wet Bin';
+    $('mBan').classList.toggle('show',st.maint);
+    $('dM').disabled=$('dW').disabled=$('dD').disabled=$('dAI').disabled=st.maint;
+    $('olSt').textContent=c.id+' '+c.name.slice(0,11).toUpperCase();$('olBat').textContent=(c.sun?'SUN ':'BAT ')+c.bat+'%';
+    $('olL1').textContent=fullAny?'BIN FULL - USE NEXT BIN':(st.maint?'MAINTENANCE LOCKED':olMsg);
+    $('olL2').textContent='M:'+c.bins.metal.pct+'% W:'+c.bins.wet.pct+'% D:'+c.bins.dry.pct+'%';
+    $('olL3').textContent='ODOR:'+c.odor+'PPM LID:'+c.lid;
+    $('lidPill').textContent='Lid: '+c.lid;$('odorPill').textContent='Odor: '+c.odor+' PPM';$('batPill').textContent=(c.sun?'Solar: ':'Bat: ')+c.bat+'%';
+    $('odVal').textContent=c.odor+' PPM';$('odBar').style.width=Math.min(100,Math.round(c.odor/6))+'%';
+    $('odBar').style.background=c.odor>=400?'var(--rd)':(c.odor>=260?'var(--am)':'var(--gn)');
+    $('odSt').textContent='Status: '+(c.odor>=400?'SANITIZE ALERT':(c.odor>=260?'Moderate Odor':'Fresh Air'));
+    $('wtTot').textContent=(c.bins.metal.kg+c.bins.wet.kg+c.bins.dry.kg).toFixed(2)+' kg';
+    $('wtBrk').textContent='M:'+c.bins.metal.kg.toFixed(1)+' | W:'+c.bins.wet.kg.toFixed(1)+' | D:'+c.bins.dry.kg.toFixed(1)+' kg';
+    $('cmpCnt').textContent='Cycles: '+c.compacts;$('bAutoCmp').textContent=st.autoCmp?'ON':'OFF';$('bAutoCmp').className=st.autoCmp?'b-gn':'';
+    $('solPct').textContent=c.bat+'%';$('solBar').style.width=c.bat+'%';$('solBar').style.background=c.bat<=25?'var(--rd)':(c.bat<=50?'var(--am)':'var(--gn)');
+    $('solInfo').textContent=(3.3+c.bat*0.009).toFixed(2)+' V | '+(c.sun?'Solar +3.2 W':'Battery Mode');$('lidInfo').textContent='Lid: '+c.lid;$('bSun').textContent=c.sun?'Mode: Sunny':'Mode: Night';
+    $('chTg').textContent='Telegram: '+(st.ch.tg?'ON':'OFF');$('chTg').className=st.ch.tg?'b-gn':'';
+    $('chWa').textContent='WhatsApp: '+(st.ch.wa?'ON':'OFF');$('chWa').className=st.ch.wa?'b-gn':'';
+    $('chEm').textContent='Email: '+(st.ch.em?'ON':'OFF');$('chEm').className=st.ch.em?'b-gn':'';
+    $('rB').textContent=adm?'Admin':'Public';$('rB').className='pill '+(adm?'adm':'pub');
+    $('bAu').textContent=adm?'Logout':'Admin';$('bAu').className=adm?'b-rd':'b-am';
+    $('aLo').style.display=adm?'none':'block';$('aPn').style.display=adm?'grid':'none';
+    $('lBt').style.display=adm?'flex':'none';$('aLk').textContent=adm?'Unlocked':'Locked';
+    $('tMa').textContent=st.maint?'ON':'OFF';$('tAu').textContent=tm?'ON':'OFF';
+    setSrv(c.servo);drawFleet();drawAnalytics();drawRouteAndForecast();drawLeaderboard();sv();
+  }
+  function addPoints(t){var pts=(t==='metal'?15:(t==='dry'?10:5)),f=st.lb.filter(function(x){return x.u.toLowerCase()===st.user.toLowerCase();})[0];if(f){f.d+=1;f.p+=pts;}else st.lb.push({u:st.user,d:1,p:pts});}
+  window.SW={
+    tab:function(id){['mon','hw','ana','eco','adm'].forEach(function(k){$('tab-'+k).classList.toggle('act',k===id);$('pane-'+k).classList.toggle('act',k===id);});},
+    pick:function(idx){st.cur=idx;olMsg='STATUS: READY';render();toast('Switched to '+cur().name);},
+    drop:function(t,src){
+      var c=cur();if(st.maint){toast('Maintenance Mode is ON');return;}
+      if(c.bins[t].pct>=100){alarm(true,false);toast(t.toUpperCase()+' bin is 100% FULL!');return;}
+      fl('sIR','DETECTED');fl('sTo','MEASURING');var a=(t==='metal'?20:(t==='wet'?135:170));
+      if(t==='metal')fl('sIn','METAL');if(t==='wet')fl('sMo','WET');setSrv(a,t.toUpperCase()+' Bin');
+      var addP=Math.floor(Math.random()*8)+7,addKg=(t==='metal'?(0.18+Math.random()*0.16):(t==='wet'?(0.15+Math.random()*0.14):(0.06+Math.random()*0.08)));
+      c.bins[t].pct=Math.min(100,c.bins[t].pct+addP);c.bins[t].cnt+=1;c.bins[t].kg=+(c.bins[t].kg+addKg).toFixed(2);
+      if(t==='wet')c.odor=Math.min(600,c.odor+Math.floor(Math.random()*28)+18);
+      if(!c.sun)c.bat=Math.max(5,c.bat-1);else c.bat=Math.min(100,c.bat+1);
+      addPoints(t);olMsg=(src||'SENSOR')+': '+t.toUpperCase()+' -> '+a+DEG;
+      var p=c.bins[t].pct;log('TELEMETRY',{bin:c.id,waste:t.toUpperCase(),servo:a,fill:p,kg:c.bins[t].kg,odor:c.odor});
+      if(t==='dry'&&st.autoCmp&&p>=75&&p<100)setTimeout(function(){SW.compact(false);},700);
+      if(p>=100){alarm(true,false);notify(c.name+' '+t.toUpperCase()+' FULL (100%) - Lid Locked',true);}
+      else if(p>=st.threshold){alarm(false,false);notify(c.name+' '+t.toUpperCase()+' reached '+p+'%',true);}
+      if(c.odor>=400){alarm(false,false);notify(c.name+' Odor Alert ('+c.odor+' PPM)',true);}
+      render();setTimeout(function(){if(!tm)setSrv(90,'Neutral');},1200);
+    },
+    aiScan:function(){if(st.maint){toast('Maintenance Mode is ON');return;}var it=AI_ITEMS[Math.floor(Math.random()*AI_ITEMS.length)],cf=(91+Math.random()*8.4).toFixed(1),ms=Math.floor(42+Math.random()*38);$('aiObj').textContent=it.n;$('aiCls').textContent=it.t.toUpperCase();$('aiConf').textContent=cf+'% / '+ms+' ms';toast('AI Vision: '+it.n+' ('+it.t.toUpperCase()+' '+cf+'%)');SW.drop(it.t,'AI');},
+    compact:function(m){var c=cur();if(c.bins.dry.pct<20){if(m)toast('Dry bin too low to compact');return;}var old=c.bins.dry.pct;c.bins.dry.pct=Math.max(12,Math.round(old*0.65));c.compacts+=1;c.bat=Math.max(5,c.bat-2);olMsg='COMPACTED DRY: '+old+'%->'+c.bins.dry.pct+'%';log('COMPACTOR',{bin:c.id,before:old,after:c.bins.dry.pct,cycles:c.compacts});notify(c.name+' Dry compacted ('+old+'% -> '+c.bins.dry.pct+'%)',false);render();toast('Dry compacted to '+c.bins.dry.pct+'%');},
+    waveLid:function(){var c=cur();if(c.lid==='LOCKED'){toast('Lid is LOCKED (Full or Maintenance)');return;}c.lid='OPEN';olMsg='TOUCHLESS LID OPEN';render();clearTimeout(lidTm);lidTm=setTimeout(function(){cur().lid='CLOSED';olMsg='STATUS: READY';render();},2500);},
+    sanitize:function(){var c=cur();c.odor=110;olMsg='ODOR VENTED: 110 PPM';log('ODOR',{bin:c.id,action:'sanitized',ppm:110});render();toast('Wet bin sanitized!');},
+    simOdor:function(){var c=cur();c.odor=Math.min(600,c.odor+160);if(c.odor>=400){alarm(false,false);notify(c.name+' Gas Spike ('+c.odor+' PPM)',true);}render();},
+    togAutoCmp:function(){st.autoCmp=!st.autoCmp;render();toast('Auto-Compactor '+(st.autoCmp?'ON':'OFF'));},
+    togSun:function(){var c=cur();c.sun=!c.sun;if(c.sun)c.bat=Math.min(100,c.bat+6);render();},
+    setUser:function(){var v=$('usrIn').value.trim();if(v){st.user=v;render();toast('Active user: '+v);}},
+    svEm:function(){var v=$('emIn').value.trim();if(v.indexOf('@')>0&&v.indexOf('.')>v.indexOf('@')){st.email=v;st.ch.em=true;sv();$('emSt').textContent='Saved: '+v+' - Tap Send Test Email now.';render();toast('Email saved!');}else toast('Enter a valid email address');},
+    togCh:function(k){st.ch[k]=!st.ch[k];render();},
+    testNotif:function(){var m='Test pickup alert from '+cur().name;notify(m,false);sendEmail(m,true);},
+    theme:function(){st.theme=(st.theme==='white'?'black':'white');render();toast(st.theme==='white'?'White theme':'Black theme');},
+    sound:function(){st.sound=!st.sound;if(st.sound)tone(740,0,0.12,0.18);render();toast('Sound '+(st.sound?'ON':'OFF'));},
+    beep:function(){var c=cur();alarm(c.bins.metal.pct>=100||c.bins.wet.pct>=100||c.bins.dry.pct>=100,true);},
+    auth:function(){if(adm){adm=false;log('AUTH',{event:'logout'});render();}else{$('pI').value='';$('lEr').style.display='none';$('mLo').classList.add('open');}},
+    login:function(){if($('uI').value.trim()==='admin'&&$('pI').value===st.pass){adm=true;$('mLo').classList.remove('open');log('AUTH',{event:'login'});SW.tab('adm');render();}else $('lEr').style.display='block';},
+    share:function(){var u=location.href;$('shU').value=u;$('qrI').src='https://api.qrserver.com/v1/create-qr-code/?size=180x180&data='+encodeURIComponent(u);$('mSh').classList.add('open');},
+    cp:function(){$('shU').select();try{navigator.clipboard.writeText($('shU').value);}catch(e){}toast('Link copied!');},
+    cls:function(){$('mLo').classList.remove('open');$('mSh').classList.remove('open');},
+    emp:function(t){var c=cur();c.bins[t]={pct:0,cnt:0,kg:0};if(t==='wet')c.odor=110;olMsg='EMPTIED '+t.toUpperCase();log('ADMIN',{bin:c.id,empty:t});render();},
+    empAll:function(){var c=cur();c.bins={metal:{pct:0,cnt:0,kg:0},wet:{pct:0,cnt:0,kg:0},dry:{pct:0,cnt:0,kg:0}};c.odor=110;c.lid='CLOSED';olMsg='STATION RESET';log('ADMIN',{bin:c.id,reset:'all'});render();},
+    maint:function(){st.maint=!st.maint;log('ADMIN',{maint:st.maint});render();},
+    auto:function(){if(tm){clearInterval(tm);tm=null;}else{tm=setInterval(function(){if(!st.maint)SW.aiScan();},2800);}render();},
+    servo:function(v){setSrv(v,'Manual');sv();},
+    svTh:function(){st.threshold=cl($('thI').value,50,100,85);log('ADMIN',{threshold:st.threshold});render();toast('Threshold: '+st.threshold+'%');},
+    svSt:function(){var v=$('stI').value.trim();if(v){cur().name=v;log('ADMIN',{station:v});render();toast('Updated');}},
+    svPw:function(){if($('pwI').value.length>=4){st.pass=$('pwI').value;$('pwI').value='';sv();toast('Password updated');}else toast('Min 4 chars');},
+    clr:function(){st.logs=[];log('ADMIN',{logs:'cleared'});},
+    csv:function(){var c='Time,Tag,Payload'+NL+st.logs.map(function(l){return '"'+l.t+'","'+l.tag+'","'+JSON.stringify(l.obj).split('"').join('""')+'"';}).join(NL);var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='smartbin_telemetry.csv';a.click();}
+  };
+  document.addEventListener('keydown',function(e){
+    var tg=(e.target&&e.target.tagName)||'';
+    if(e.key==='Escape'){SW.cls();return;}
+    if(/INPUT|TEXTAREA|SELECT/i.test(tg)||e.ctrlKey||e.metaKey||e.altKey)return;
+    var k=String(e.key||'').toLowerCase();
+    if(k==='1'||k==='m')SW.drop('metal');else if(k==='2'||k==='w')SW.drop('wet');else if(k==='3'||k==='d')SW.drop('dry');
+    else if(k==='v')SW.aiScan();else if(k==='c')SW.compact(true);
+    else if(k==='t')SW.theme();else if(k==='s')SW.sound();else if(k==='b')SW.beep();
+  });
+  if(!st.logs.length)log('SYSTEM',{status:'MQTT Online',fleet:4,version:'PRO'});else drawLogs();
+  if(!st.notifs.length)notify('System Online - Monitoring 4 Campus Smart Bins',false);else drawNotifs();
+  render();
+})();
+</script>
+</body>
+</html>
 
